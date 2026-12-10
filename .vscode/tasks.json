@@ -1,0 +1,55 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Serve Cadence",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Start Cadence server", "Open Cadence"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests",
+      "type": "shell",
+      "command": "node",
+      "args": ["--test", "tests/*.test.js"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Start Cadence server",
+      "type": "shell",
+      "command": "py",
+      "args": ["-m", "http.server", "8000", "--directory", "src"],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "cadence-server",
+        "pattern": {
+          "regexp": "^(.*)$",
+          "message": 1
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".*",
+          "endsPattern": "Serving HTTP on.*"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "hide": true
+    },
+    {
+      "label": "Open Cadence",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Start-Process 'http://localhost:8000'"
+      ],
+      "problemMatcher": [],
+      "hide": true
+    }
+  ]
+}

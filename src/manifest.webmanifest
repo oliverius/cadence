@@ -1,0 +1,14 @@
+{
+  "name": "Cadence",
+  "short_name": "Cadence",
+  "description": "Breathing and phrasing practice for speech.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3efe6",
+  "theme_color": "#f3efe6",
+  "icons": [
+    { "src": "media/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "media/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
