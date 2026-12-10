@@ -16,6 +16,8 @@ Five levels of two sentences each. Each sentence is divided into short breath gr
 
 **Read it to me** reads the sentence aloud the same way, slowly, one breath group at a time with a pause at each icon, then hands back to her.
 
+When she taps **Read**, the iPad asks to use the microphone. Each sentence is then recorded while she reads it, and at the end **Hear myself** plays it back with her voice drawn as a ribbon. Red lines on the ribbon mark where the helper tapped Next, so each stretch between them is one breath group; a dip inside one is a pause where there shouldn't be one. The recording stays on the iPad and is gone when she leaves the screen.
+
 1. **Short sentences**: two short breaths.
 2. **Commas**: breathe at the comma, and before "to" and "in".
 3. **In the middle**: a clause inside the sentence.
@@ -27,7 +29,7 @@ The sentences are in `src/sentences.js`, written with `/` where to breathe, so a
 ## Breathing
 
 - **Calm breathing**: box breathing (also called square breathing). A dot goes around a square: breathe in, hold, breathe out, hold. 3, 4 or 5 seconds a side, for 3, 5 or 8 rounds. It doesn't train speech, but a calm start makes the rest go better.
-- **Long breath out**: a quick breath in, then a long, steady breath out on "sss", drawn as the air in the lungs rising and falling. Speech breathing has the same shape. The breath out lasts 4 to 10 seconds, to grow with practice.
+- **Long breath out**: a quick breath in, then a long, steady breath out on "sss", drawn as the air in the lungs rising and falling. Speech breathing has the same shape. The breath out lasts 4 to 10 seconds, to grow with practice. With the microphone allowed, her "sss" is measured and drawn under the breath-out line, on the same time scale, with the length of each one and her best of the session. An "s" is a hiss with its energy above about 4 kHz, where voices have little, so talking nearby doesn't count.
 
 A voice says each step ("Breathe in", "Hold", "Breathe out"), using the device's own speech, so there are no recordings; the speaker button turns it off. The choices are remembered. Tap **Pause** at any time; the screen stays on during an exercise.
 
@@ -52,4 +54,4 @@ Open <http://localhost:8000>.
 node --test "tests/*.test.js"
 ```
 
-The tests cover the breath-group parsing and syllable counting, the breathing timings and the saved settings. They need Node but nothing else, and the deploy to GitHub Pages runs them first.
+The tests cover the breath-group parsing and syllable counting, the breathing timings, the hiss detector, the voice ribbon's loudness levels and the saved settings. They need Node but nothing else, and the deploy to GitHub Pages runs them first.

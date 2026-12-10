@@ -450,6 +450,38 @@ p {
   font-size: 1.05rem;
 }
 
+.ribbon-box {
+  width: min(900px, 100%);
+  margin: 6px auto 0;
+  padding: 8px 12px;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.voice-ribbon {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+
+.ribbon-voice {
+  fill: var(--reading);
+  opacity: 0.8;
+}
+
+.ribbon-tick {
+  stroke: var(--breath);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.ribbon-playhead {
+  stroke: #24333b;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
 .sentence.listening .chunk.current {
   background: #fde9e2;
   box-shadow: inset 0 -0.12em 0 var(--out);
@@ -554,7 +586,7 @@ p {
 }
 
 .stage[data-mode="speech"] .breathing-drawing {
-  max-height: 44dvh;
+  max-height: 50dvh;
 }
 
 .track {
@@ -622,6 +654,26 @@ p {
   font-size: clamp(3rem, 7vw, 5rem);
   font-weight: 800;
   line-height: 1;
+}
+
+.hiss-axis {
+  stroke: #dde4e2;
+  stroke-width: 2;
+}
+
+.hiss-level {
+  fill: #d9cfc0;
+}
+
+.hiss-on {
+  fill: var(--out);
+}
+
+.hiss-stats {
+  min-height: 1.3em;
+  color: var(--out);
+  font-size: 1.3rem;
+  font-weight: 800;
 }
 
 .round-count {

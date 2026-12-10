@@ -5,29 +5,44 @@ import { LEVELS } from "../sentences.js";
 import { TapGuard } from "../TapGuard.js";
 import { Voice } from "../Voice.js";
 import { breathIcon } from "./breathIcon.js";
+import { VoiceRibbon } from "./VoiceRibbon.js";
 
 /** Slow, like an audiobook, with a pause at each breath mark. */
 const LISTEN_RATE = 0.85;
 const LISTEN_PAUSE_SECONDS = 0.7;
 
 /**
+ * @typedef {import("../Microphone.js").Microphone} Microphone
+ * @typedef {import("../Microphone.js").Recording} Recording
+ */
+
+/**
  * One level's sentences, one breath group at a time, read aloud with a helper listening. The
  * helper taps Next when a group was said in one go, or Again to try it once more. No timer:
  * being understood comes from saying each group slowly and whole, not from speed.
  *
- * Listen reads the sentence aloud the same way, group by group, then hands back to her.
+ * "Read it to me" reads the sentence aloud the same way, group by group, then hands back to her.
+ *
+ * With the microphone allowed, each sentence is recorded while she reads it. At the end she can
+ * hear herself, with her voice drawn as a ribbon; the helper's Next taps mark the breath groups,
+ * so the replay highlights each group as it plays and the ribbon shows where she paused.
  */
 export class ReadingView {
   #root;
   #sentence;
   #message;
+  #helperNote;
   #next;
   #again;
   #listen;
+  #listenLabel;
+  #ribbonBox;
+  #ribbon;
   #title;
   #hint;
   #count;
   #onFinish;
+  #mic;
   #tap = new TapGuard();
   #voice = new Voice();
 
@@ -37,20 +52,39 @@ export class ReadingView {
   #chunks = [];
   /** Breath group being read; equal to the number of chunks once the sentence is done. */
   #current = 0;
-  /** Breath group being read aloud by Listen, or -1. */
+  /** Breath group being read aloud by "Read it to me", or -1. */
   #listening = -1;
   #listenTimer = 0;
 
-  /** @param {HTMLElement} root @param {() => void} onFinish */
-  constructor(root, onFinish) {
+  /** Bumped whenever a recording starts or is abandoned, so late async results are ignored. */
+  #take = 0;
+  /** Seconds into the recording at each Next: the ends of the breath groups. */
+  /** @type {number[]} */
+  #ticks = [];
+  /** @type {Recording | null} */
+  #recording = null;
+  /** @type {HTMLAudioElement | null} */
+  #audio = null;
+  #audioUrl = "";
+  #playFrame = 0;
+  /** Breath group shown during replay, or -1. */
+  #playing = -1;
+
+  /** @param {HTMLElement} root @param {() => void} onFinish @param {Microphone} mic */
+  constructor(root, onFinish, mic) {
     this.#root = root;
     this.#onFinish = onFinish;
+    this.#mic = mic;
     const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (root.querySelector(s));
     this.#sentence = q(".sentence");
     this.#message = q(".reading-message");
+    this.#helperNote = q(".helper-note");
     this.#next = /** @type {HTMLButtonElement} */ (q('[data-action="next"]'));
     this.#again = /** @type {HTMLButtonElement} */ (q('[data-action="again"]'));
     this.#listen = /** @type {HTMLButtonElement} */ (q('[data-action="listen"]'));
+    this.#listenLabel = q('[data-action="listen"] .label');
+    this.#ribbonBox = q(".ribbon-box");
+    this.#ribbon = new VoiceRibbon(/** @type {SVGSVGElement} */ (/** @type {unknown} */ (q(".voice-ribbon"))));
     this.#title = q(".level-title");
     this.#hint = q(".level-hint");
     this.#count = q(".sentence-count");
@@ -58,11 +92,7 @@ export class ReadingView {
     this.#sentence.addEventListener("click", () => this.#tap.allow() && this.#advance());
     this.#next.addEventListener("click", () => this.#tap.allow() && this.#advance());
     this.#again.addEventListener("click", () => this.#tap.allow() && this.#tryAgain());
-    this.#listen.addEventListener("click", () => {
-      if (!this.#tap.allow()) return;
-      if (this.#listening >= 0) this.stopListening();
-      else this.#startListening();
-    });
+    this.#listen.addEventListener("click", () => this.#tap.allow() && this.#onListen());
     this.#listen.hidden = !this.#voice.available;
     addEventListener("resize", () => this.#fit());
   }
@@ -80,19 +110,34 @@ export class ReadingView {
     return this.#root;
   }
 
-  stopListening() {
-    if (this.#listening < 0) return;
-    this.#listening = -1;
-    clearTimeout(this.#listenTimer);
-    this.#voice.cancel();
-    this.#render(false);
+  /** Stops anything that makes or records sound. */
+  stop() {
+    this.#stopListening();
+    this.#stopPlaying();
+    this.#take++;
+    this.#mic.discardRecording();
+  }
+
+  get #done() {
+    return this.#current >= this.#chunks.length;
+  }
+
+  #onListen() {
+    if (this.#playing >= 0) this.#stopPlaying();
+    else if (this.#listening >= 0) this.#stopListening(true);
+    else if (this.#done && this.#recording) this.#startPlaying();
+    else this.#startListening();
   }
 
   #advance() {
-    if (this.#listening >= 0) {
-      this.stopListening();
-    } else if (this.#current < this.#chunks.length) {
+    if (this.#playing >= 0) {
+      this.#stopPlaying();
+    } else if (this.#listening >= 0) {
+      this.#stopListening(true);
+    } else if (!this.#done) {
       this.#current++;
+      if (this.#done) this.#finishRecording();
+      else if (this.#mic.recording) this.#ticks.push(this.#mic.recordingSeconds);
       this.#render(true);
     } else if (this.#sentenceIndex + 1 < LEVELS[this.#level].sentences.length) {
       this.#show(this.#sentenceIndex + 1);
@@ -102,8 +147,9 @@ export class ReadingView {
   }
 
   #tryAgain() {
-    this.stopListening();
-    if (this.#current >= this.#chunks.length) {
+    this.#stopPlaying();
+    if (this.#listening >= 0) this.#stopListening(true);
+    if (this.#done) {
       this.#show(this.#sentenceIndex);
       return;
     }
@@ -111,16 +157,112 @@ export class ReadingView {
     this.#message.textContent = "Take a breath and try that part again.";
   }
 
+  /** @param {number} index */
+  #show(index) {
+    this.stop();
+    const sentences = LEVELS[this.#level].sentences;
+    this.#sentenceIndex = index;
+    this.#chunks = parsePhrased(sentences[index]);
+    this.#current = 0;
+    this.#count.textContent = `${index + 1} of ${sentences.length}`;
+    this.#build();
+    this.#startRecording();
+    this.#render(false);
+  }
+
+  // Recording
+
+  /** Starts a fresh take once the mic is open; nothing happens without one. */
+  #startRecording() {
+    const take = ++this.#take;
+    this.#recording = null;
+    this.#ticks = [];
+    const begin = () => {
+      if (take === this.#take && !this.#done && this.#listening < 0) this.#mic.startRecording();
+    };
+    if (this.#mic.ready) begin();
+    else this.#mic.pending?.then((ok) => ok && begin());
+  }
+
+  #finishRecording() {
+    const take = this.#take;
+    const ticks = this.#ticks;
+    this.#mic.stopRecording().then((recording) => {
+      if (!recording || take !== this.#take || recording.rms.length < 5) return;
+      this.#recording = recording;
+      this.#ribbon.draw(recording, ticks);
+      this.#render(false);
+    });
+  }
+
+  // Replay
+
+  #startPlaying() {
+    const recording = this.#recording;
+    if (!recording) return;
+    if (this.#audioUrl) URL.revokeObjectURL(this.#audioUrl);
+    this.#audioUrl = URL.createObjectURL(recording.blob);
+    const audio = new Audio(this.#audioUrl);
+    this.#audio = audio;
+    const { start, end } = this.#ribbon.span;
+    audio.currentTime = start;
+    audio.addEventListener("ended", () => this.#audio === audio && this.#stopPlaying());
+    audio.play().catch(() => this.#stopPlaying());
+    this.#playing = 0;
+    const frame = () => {
+      if (this.#audio !== audio) return;
+      const t = audio.currentTime;
+      if (t >= end) {
+        this.#stopPlaying();
+        return;
+      }
+      this.#ribbon.playhead(t);
+      const group = Math.min(this.#chunks.length - 1, this.#ticks.filter((tick) => tick <= t).length);
+      if (group !== this.#playing) {
+        this.#playing = group;
+        this.#render(false);
+      }
+      this.#playFrame = requestAnimationFrame(frame);
+    };
+    this.#render(false);
+    this.#playFrame = requestAnimationFrame(frame);
+  }
+
+  #stopPlaying() {
+    if (!this.#audio) return;
+    cancelAnimationFrame(this.#playFrame);
+    this.#audio.pause();
+    this.#audio = null;
+    this.#playing = -1;
+    this.#ribbon.playhead(null);
+    this.#render(false);
+  }
+
+  // "Read it to me"
+
   /** Reads from the start, one breath group per utterance; the first is spoken inside the tap (iOS). */
   #startListening() {
+    this.#take++;
+    this.#mic.discardRecording();
     this.#current = 0;
     this.#speakGroup(0);
+  }
+
+  /** @param {boolean} [resume] start her recording again, as when it ends by itself */
+  #stopListening(resume = false) {
+    if (this.#listening < 0) return;
+    this.#listening = -1;
+    clearTimeout(this.#listenTimer);
+    this.#voice.cancel();
+    this.#render(false);
+    if (resume) this.#startRecording();
   }
 
   /** @param {number} i */
   #speakGroup(i) {
     if (i >= this.#chunks.length) {
       this.#listening = -1;
+      this.#startRecording();
       this.#render(false);
       this.#message.textContent = "Your turn. Breathe in, then read the blue part aloud: slowly, in one go.";
       return;
@@ -138,17 +280,7 @@ export class ReadingView {
     this.#listenTimer = setTimeout(next, (chunk.syllables * 0.4) / LISTEN_RATE * 1000 + 2000);
   }
 
-  /** @param {number} index */
-  #show(index) {
-    this.stopListening();
-    const sentences = LEVELS[this.#level].sentences;
-    this.#sentenceIndex = index;
-    this.#chunks = parsePhrased(sentences[index]);
-    this.#current = 0;
-    this.#count.textContent = `${index + 1} of ${sentences.length}`;
-    this.#build();
-    this.#render(false);
-  }
+  // Drawing
 
   /** The sentence as breath marks and breath groups; `#render` only changes classes. */
   #build() {
@@ -193,8 +325,9 @@ export class ReadingView {
   /** @param {boolean} moved pulse the breath mark of the highlighted group */
   #render(moved) {
     const listening = this.#listening >= 0;
-    const highlighted = listening ? this.#listening : this.#current;
-    const done = !listening && this.#current >= this.#chunks.length;
+    const playing = this.#playing >= 0;
+    const highlighted = listening ? this.#listening : playing ? this.#playing : this.#current;
+    const done = !listening && !playing && this.#done;
     for (const el of this.#sentence.querySelectorAll(".chunk, .breath-mark")) {
       const i = Number(/** @type {HTMLElement} */ (el).dataset.index);
       el.classList.toggle("past", i < highlighted);
@@ -207,21 +340,28 @@ export class ReadingView {
     }
     this.#sentence.classList.toggle("done", done);
     this.#sentence.classList.toggle("listening", listening);
-    this.#listen.classList.toggle("active", listening);
-    /** @type {HTMLElement} */ (this.#listen.querySelector(".label")).textContent = listening ? "Stop" : "Read it to me";
+
+    const replay = this.#done && this.#recording !== null && !listening;
+    this.#ribbonBox.hidden = !replay;
+    this.#helperNote.hidden = this.#done && !listening;
+    this.#listen.classList.toggle("active", listening || playing);
+    this.#listen.classList.toggle("replay", replay);
+    this.#listenLabel.textContent = listening || playing ? "Stop" : replay ? "Hear myself" : "Read it to me";
 
     const lastSentence = this.#sentenceIndex + 1 >= LEVELS[this.#level].sentences.length;
     if (listening) {
       this.#message.textContent = "Listen to where the breaths go.";
+    } else if (playing) {
+      this.#message.textContent = "Listen: did each part go in one breath?";
     } else if (done) {
-      this.#message.textContent = "Well done!";
+      this.#message.textContent = replay ? "Well done! Tap “Hear myself” to listen back." : "Well done!";
     } else {
       this.#message.textContent =
         this.#current === 0
           ? "Breathe in, then read the blue part aloud: slowly, in one go."
           : "Breathe in, then read the next part in one go.";
     }
-    this.#again.textContent = done ? "Start again" : "Again";
-    this.#next.textContent = done ? (lastSentence ? "Finish" : "Next sentence") : "Next";
+    this.#again.textContent = this.#done && !listening ? "Start again" : "Again";
+    this.#next.textContent = this.#done && !listening ? (lastSentence ? "Finish" : "Next sentence") : "Next";
   }
 }

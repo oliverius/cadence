@@ -2,6 +2,7 @@
 
 import { LEVELS } from "./sentences.js";
 import { parsePhrased } from "./Phrasing.js";
+import { Microphone } from "./Microphone.js";
 import { Settings } from "./Settings.js";
 import { breathIcon } from "./views/breathIcon.js";
 import { BreathingView } from "./views/BreathingView.js";
@@ -11,13 +12,17 @@ const settings = new Settings("oliverius.cadence");
 const screens = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".screen")]);
 const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-const reading = new ReadingView(byId("reading"), () => show("levels"));
-const breathing = new BreathingView(byId("breathing"), settings);
+const mic = new Microphone();
+const reading = new ReadingView(byId("reading"), () => show("levels"), mic);
+const breathing = new BreathingView(byId("breathing"), settings, mic);
 
 /** @param {string} target "menu", "levels", "box", "speech" or "level-N" */
 function show(target) {
   breathing.stop();
-  reading.stopListening();
+  reading.stop();
+  // The mic is asked for on the way into Read (inside the tap, as iOS requires) and released in the menu.
+  if (target === "menu") mic.close();
+  if (target === "levels") mic.open();
   const breathingMode = target === "box" || target === "speech" ? target : null;
   const level = target.startsWith("level-") ? Number(target.slice(6)) : null;
   const id = breathingMode ? "breathing" : level !== null ? "reading" : target;

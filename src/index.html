@@ -36,7 +36,7 @@
         <h1 id="menu-title">Cadence</h1>
         <p class="tagline">Breathe, then speak.</p>
         <nav class="menu-actions">
-          <button class="big-button read" data-go="levels">
+          <button class="big-button read" data-go="levels" aria-label="Read, with a helper">
             <span class="big-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48"><path d="M6 10c7-2 13-1 18 3 5-4 11-5 18-3v28c-7-2-13-1-18 3-5-4-11-5-18-3Z M24 13v28" /></svg>
             </span>
@@ -84,6 +84,9 @@
       <div class="reading-guide">
         <p class="reading-message"></p>
         <p class="helper-note">Helper: tap <b>Next</b> if that part was said in one go, or <b>Again</b> to try it once more.</p>
+        <div class="ribbon-box" hidden>
+          <svg class="voice-ribbon" aria-label="Your voice: the gaps are pauses, the red lines are the breaths"></svg>
+        </div>
       </div>
       <footer class="bottom-bar">
         <button class="wide-button listen" data-action="listen">
@@ -121,6 +124,7 @@
           <span class="phase-name"></span>
           <span class="phase-count"></span>
           <span class="round-count"></span>
+          <span class="hiss-stats"></span>
         </div>
       </div>
       <footer class="bottom-bar">
