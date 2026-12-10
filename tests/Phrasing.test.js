@@ -20,14 +20,12 @@ test("ignores punctuation and case", () => {
   assert.equal(countSyllables("..."), 0);
 });
 
-test("splits at breath marks and flags long words", () => {
+test("splits at breath marks", () => {
   const chunks = parsePhrased("Today, / I am interested in going to the cinema.");
   assert.deepEqual(chunks.map((c) => c.words.map((w) => w.text).join(" ")), [
     "Today,",
     "I am interested in going to the cinema.",
   ]);
-  const long = chunks[1].words.filter((w) => w.long).map((w) => w.text);
-  assert.deepEqual(long, ["interested", "cinema."]);
   assert.equal(chunks[0].syllables, 2);
 });
 
@@ -44,5 +42,15 @@ test("levels have two sentences and get harder", () => {
     assert.ok(breaths >= previousBreaths, `${level.name} has fewer breaths than level ${i}`);
     previousBreaths = breaths;
   }
-  assert.ok(LEVELS[0].sentences.every((s) => parsePhrased(s).length === 1), "level 1 is one breath");
+});
+
+test("breath groups stay short", () => {
+  for (const level of LEVELS) {
+    for (const sentence of level.sentences) {
+      for (const chunk of parsePhrased(sentence)) {
+        const text = chunk.words.map((w) => w.text).join(" ");
+        assert.ok(chunk.syllables <= 7, `"${text}" has ${chunk.syllables} syllables`);
+      }
+    }
+  }
 });

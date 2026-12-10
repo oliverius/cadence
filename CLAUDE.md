@@ -14,11 +14,12 @@ Speech breathing practice for a teenager with cerebral palsy (dysarthria): readi
 ## Layout
 
 - `src/`: plain ES modules, `// @ts-check` with terse JSDoc types.
-  - `sentences.js`: the five levels, two sentences each, written with `/` at each breath.
-  - `Phrasing.js`: parses `/`-marked text into breath groups and words; heuristic English syllable count, used to flag long words (3+ syllables) and, later, to size breath groups.
+  - `sentences.js`: the five levels, two sentences each, written with `/` at each breath. Breath groups are 4-7 syllables (a test enforces at most 7), breathing before "to" and other prepositions: her breath is short, and small audiobook-like pauses sound natural.
+  - `Phrasing.js`: parses `/`-marked text into breath groups and words; heuristic English syllable count, to size breath groups.
   - `Breathing.js`: patterns as timed phases × rounds, and `phaseAt(pattern, seconds)`. No DOM, unit-tested.
   - `Settings.js`: one JSON object in localStorage under `oliverius.cadence`; getters validate and fall back to defaults.
   - `TapGuard.js`: the double-tap guard.
+  - `views/breathIcon.js`: the wind icon, one per breath, in the level list and in the text.
   - `views/ReadingView.js`: breath marks and groups; shrinks the font until the sentence fits its box.
   - `views/BreathingView.js`: both exercises as a path the dot follows, one segment per phase (a square for box breathing, lung volume against time for the long breath out). 3 s "get ready", pause on tab hide, screen wake lock while running.
   - `app.js`: screen switching via `data-go` attributes.

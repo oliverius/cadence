@@ -10,10 +10,10 @@ It is made for an iPad, with big buttons and touch, and an adult sitting alongsi
 
 ## Read
 
-Five levels of two sentences each. Each sentence is divided into breath groups, with a breath mark (’) in front of each one. The group to read is highlighted in blue; tap the sentence or **Next** for the next one. There is no timer: the goal is to say each group slowly and whole, without breaking long words, which are underlined as a reminder.
+Five levels of two sentences each. Each sentence is divided into short breath groups of about 4 to 7 syllables, with a small wind icon in front of each one: one icon, one breath. The pauses are small, like someone reading an audiobook. The group to read is highlighted in blue; tap the sentence or **Next** for the next one. There is no timer: the goal is to say each group slowly and whole, without breaking words.
 
-1. **One breath**: a short sentence with a long word.
-2. **Two breaths**: breathe at the comma.
+1. **Short sentences**: two short breaths.
+2. **Commas**: breathe at the comma, and before "to" and "in".
 3. **In the middle**: a clause inside the sentence.
 4. **Lists and long words**: several commas, longer words.
 5. **Exam**: long sentences, with some breaths where there is no comma.
@@ -22,7 +22,7 @@ The sentences are in `src/sentences.js`, written with `/` where to breathe, so a
 
 ## Breathing
 
-- **Calm breathing**: box breathing. A dot goes around a square: breathe in, hold, breathe out, hold. 3, 4 or 5 seconds a side, for 3, 5 or 8 rounds. It doesn't train speech, but a calm start makes the rest go better.
+- **Calm breathing**: box breathing (also called square breathing). A dot goes around a square: breathe in, hold, breathe out, hold. 3, 4 or 5 seconds a side, for 3, 5 or 8 rounds. It doesn't train speech, but a calm start makes the rest go better.
 - **Long breath out**: a quick breath in, then a long, steady breath out on "sss", drawn as the air in the lungs rising and falling. Speech breathing has the same shape. The breath out lasts 4 to 10 seconds, to grow with practice.
 
 The choices are remembered. Tap **Pause** at any time; the screen stays on during an exercise.

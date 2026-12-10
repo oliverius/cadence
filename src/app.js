@@ -3,6 +3,7 @@
 import { LEVELS } from "./sentences.js";
 import { parsePhrased } from "./Phrasing.js";
 import { Settings } from "./Settings.js";
+import { breathIcon } from "./views/breathIcon.js";
 import { BreathingView } from "./views/BreathingView.js";
 import { ReadingView } from "./views/ReadingView.js";
 
@@ -31,7 +32,9 @@ function show(target) {
 
 function buildLevels() {
   const list = byId("levels").querySelector(".level-list");
-  if (!list) return;
+  const legend = byId("levels").querySelector(".legend-icon");
+  if (!list || !legend) return;
+  legend.replaceChildren(breathIcon());
   const last = settings.get("level") - 1;
   list.replaceChildren(
     ...LEVELS.map((level, i) => {
@@ -39,8 +42,10 @@ function buildLevels() {
       const button = document.createElement("button");
       button.className = i === last ? "level-button last" : "level-button";
       button.dataset.go = `level-${i}`;
-      button.innerHTML = `<span class="level-number">${i + 1}</span><span class="level-name"></span><span class="level-breaths" aria-label="${breaths} breaths">${"’".repeat(breaths)}</span>`;
+      button.innerHTML = `<span class="level-number">${i + 1}</span><span class="level-name"></span><span class="level-breaths" aria-label="${breaths} breaths"></span>`;
       /** @type {HTMLElement} */ (button.querySelector(".level-name")).textContent = level.name;
+      const icons = /** @type {HTMLElement} */ (button.querySelector(".level-breaths"));
+      for (let b = 0; b < breaths; b++) icons.append(breathIcon());
       return button;
     }),
   );

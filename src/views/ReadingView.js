@@ -3,6 +3,7 @@
 import { parsePhrased } from "../Phrasing.js";
 import { LEVELS } from "../sentences.js";
 import { TapGuard } from "../TapGuard.js";
+import { breathIcon } from "./breathIcon.js";
 
 /**
  * One level's sentences, one breath group at a time. She moves on by tapping the sentence or
@@ -87,13 +88,13 @@ export class ReadingView {
       mark.className = "breath-mark";
       mark.dataset.index = String(i);
       mark.setAttribute("aria-label", "breathe");
-      mark.textContent = "’";
+      mark.append(breathIcon());
       const group = document.createElement("span");
       group.className = "chunk";
       group.dataset.index = String(i);
       chunk.words.forEach((word, j) => {
         const w = document.createElement("span");
-        w.className = word.long ? "word long" : "word";
+        w.className = "word";
         w.textContent = word.text;
         if (j > 0) group.append(" ");
         group.append(w);

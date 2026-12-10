@@ -17,7 +17,7 @@ const READY_SECONDS = 3;
 const TEXT = {
   box: {
     title: "Calm breathing",
-    hint: "Follow the dot around the square.",
+    hint: "This is called box breathing. Follow the dot around the square.",
     names: { in: "Breathe in", hold: "Hold", out: "Breathe out" },
   },
   speech: {

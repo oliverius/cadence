@@ -4,12 +4,9 @@
  * A sentence written with breath marks, e.g. "After school, / I usually walk the dog.",
  * parsed into the chunks said on one breath.
  *
- * @typedef {{ text: string, syllables: number, long: boolean }} Word
+ * @typedef {{ text: string, syllables: number }} Word
  * @typedef {{ words: Word[], syllables: number }} Chunk
  */
-
-/** Words of this many syllables are drawn as "say it whole". */
-export const LONG_WORD_SYLLABLES = 3;
 
 /** @param {string} marked @returns {Chunk[]} */
 export function parsePhrased(marked) {
@@ -18,18 +15,15 @@ export function parsePhrased(marked) {
     .map((part) => part.trim().split(/\s+/).filter(Boolean))
     .filter((texts) => texts.length > 0)
     .map((texts) => {
-      const words = texts.map((text) => {
-        const syllables = countSyllables(text);
-        return { text, syllables, long: syllables >= LONG_WORD_SYLLABLES };
-      });
+      const words = texts.map((text) => ({ text, syllables: countSyllables(text) }));
       return { words, syllables: words.reduce((sum, word) => sum + word.syllables, 0) };
     });
 }
 
 /**
  * English syllables by vowel groups, with the common silent endings. A heuristic: right for
- * most everyday words, off by one for some (museum, reaction). Good enough to flag long words
- * and to size breath groups, where a syllable either way doesn't matter.
+ * most everyday words, off by one for some (museum, reaction). Good enough to size breath
+ * groups, where a syllable either way doesn't matter.
  * @param {string} word
  */
 export function countSyllables(word) {

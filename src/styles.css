@@ -276,10 +276,24 @@ p {
 }
 
 .level-breaths {
+  display: flex;
+  gap: 6px;
   color: var(--breath);
-  font-family: Georgia, serif;
-  font-size: 2.4rem;
-  letter-spacing: 0.25em;
+  font-size: 2rem;
+}
+
+.level-legend {
+  width: min(820px, 100%);
+  margin: 0 auto -6px;
+  color: var(--muted);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.legend-icon {
+  color: var(--breath);
+  font-size: 1.6em;
+  vertical-align: -0.3em;
 }
 
 /* Reading */
@@ -335,23 +349,22 @@ p {
   font-weight: 700;
 }
 
-/* Long words: one connected underline, to say them whole. */
-.word.long {
-  text-decoration: underline;
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.18em;
-  text-decoration-color: rgb(47 111 181 / 0.45);
+.breath-icon {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .breath-mark {
   display: inline-block;
-  margin: 0 0.05em 0 0.15em;
-  color: rgb(223 63 76 / 0.45);
-  font-family: Georgia, serif;
-  font-weight: 700;
-  font-size: 1.3em;
+  margin: 0 0.1em 0 0.15em;
+  color: rgb(223 63 76 / 0.4);
+  font-size: 0.75em;
   line-height: 1;
-  vertical-align: 0.15em;
 }
 
 .breath-mark:first-child {
