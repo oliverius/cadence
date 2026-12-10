@@ -2,6 +2,7 @@
 
 import { boxPattern, phaseAt, speechPattern } from "../Breathing.js";
 import { BOX_ROUNDS, BOX_SECONDS, OUT_SECONDS } from "../Settings.js";
+import { Voice } from "../Voice.js";
 
 /**
  * @typedef {"box" | "speech"} Mode
@@ -19,11 +20,13 @@ const TEXT = {
     title: "Calm breathing",
     hint: "This is called box breathing. Follow the dot around the square.",
     names: { in: "Breathe in", hold: "Hold", out: "Breathe out" },
+    spoken: { in: "Breathe in", hold: "Hold", out: "Breathe out" },
   },
   speech: {
     title: "Long breath out",
     hint: "A quick breath in, then let it out slowly on “sss”.",
     names: { in: "Breathe in", hold: "Hold", out: "Out slowly… sss" },
+    spoken: { in: "Breathe in", hold: "Hold", out: "Out slowly" },
   },
 };
 
@@ -64,6 +67,10 @@ export class BreathingView {
   #frame = 0;
   /** @type {WakeLockSentinel | null} */
   #wakeLock = null;
+  #voice = new Voice();
+  #voiceButton;
+  /** The cue last spoken, so each phase is said once; null to say the current one again. */
+  #lastCue = /** @type {string | null} */ (null);
 
   /** @param {HTMLElement} root @param {Settings} settings */
   constructor(root, settings) {
@@ -79,8 +86,18 @@ export class BreathingView {
     this.#title = q(".breathing-title");
     this.#hint = q(".breathing-hint");
     this.#stage = q(".stage");
+    this.#voiceButton = /** @type {HTMLButtonElement} */ (q('[data-action="voice"]'));
 
     this.#toggle.addEventListener("click", () => this.#onToggle());
+    this.#voice.enabled = settings.get("voice") === 1;
+    this.#showVoice();
+    this.#voiceButton.addEventListener("click", () => {
+      this.#voice.enabled = !this.#voice.enabled;
+      settings.set("voice", this.#voice.enabled ? 1 : 0);
+      this.#showVoice();
+      if (!this.#voice.enabled) this.#voice.cancel();
+      else if (this.#state === "running") this.#lastCue = null;
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && this.#state === "running") this.#pause();
     });
@@ -104,6 +121,15 @@ export class BreathingView {
     this.#state = "idle";
     cancelAnimationFrame(this.#frame);
     this.#releaseWakeLock();
+    this.#voice.cancel();
+    this.#lastCue = null;
+  }
+
+  #showVoice() {
+    const on = this.#voice.enabled;
+    this.#voiceButton.setAttribute("aria-pressed", String(on));
+    this.#voiceButton.setAttribute("aria-label", on ? "Voice on" : "Voice off");
+    this.#voiceButton.classList.toggle("off", !on);
   }
 
   #reset() {
@@ -139,6 +165,8 @@ export class BreathingView {
     this.#state = "paused";
     cancelAnimationFrame(this.#frame);
     this.#releaseWakeLock();
+    this.#voice.cancel();
+    this.#lastCue = null;
     this.#draw();
   }
 
@@ -153,12 +181,20 @@ export class BreathingView {
   }
 
   #draw() {
-    const names = TEXT[this.#mode].names;
+    const { names, spoken } = TEXT[this.#mode];
     const ready = this.#elapsed < READY_SECONDS;
     const moment = phaseAt(this.#pattern, ready ? 0 : this.#elapsed - READY_SECONDS);
-    if (moment.done && this.#state === "running") {
+    const wasRunning = this.#state === "running";
+    if (moment.done && wasRunning) {
       this.#state = "done";
       this.#releaseWakeLock();
+    }
+    if (wasRunning) {
+      const cue = ready ? "ready" : moment.done ? "done" : `${moment.round}.${moment.index}`;
+      if (cue !== this.#lastCue) {
+        this.#lastCue = cue;
+        this.#voice.say(ready ? "Get ready" : moment.done ? "Well done" : spoken[moment.phase.kind]);
+      }
     }
 
     if (this.#state === "idle") {

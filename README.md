@@ -25,7 +25,7 @@ The sentences are in `src/sentences.js`, written with `/` where to breathe, so a
 - **Calm breathing**: box breathing (also called square breathing). A dot goes around a square: breathe in, hold, breathe out, hold. 3, 4 or 5 seconds a side, for 3, 5 or 8 rounds. It doesn't train speech, but a calm start makes the rest go better.
 - **Long breath out**: a quick breath in, then a long, steady breath out on "sss", drawn as the air in the lungs rising and falling. Speech breathing has the same shape. The breath out lasts 4 to 10 seconds, to grow with practice.
 
-The choices are remembered. Tap **Pause** at any time; the screen stays on during an exercise.
+A voice says each step ("Breathe in", "Hold", "Breathe out"), using the device's own speech, so there are no recordings; the speaker button turns it off. The choices are remembered. Tap **Pause** at any time; the screen stays on during an exercise.
 
 On the iPad, use Safari's **Share → Add to Home Screen** to open it full screen like an app.
 

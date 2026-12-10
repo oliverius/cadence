@@ -111,6 +111,45 @@ p {
   padding: 0;
 }
 
+.voice-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.voice-button svg {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.voice-button .speaker {
+  fill: currentColor;
+}
+
+.voice-button .cross,
+.voice-button.off .waves {
+  display: none;
+}
+
+.voice-button.off .cross {
+  display: inline;
+}
+
+.voice-button.off {
+  color: var(--muted);
+}
+
 .back-button svg {
   width: 36px;
   height: 36px;
