@@ -122,7 +122,7 @@ export class ReadingView {
     if (i >= this.#chunks.length) {
       this.#listening = -1;
       this.#render(false);
-      this.#message.textContent = "Your turn. Breathe in, then read the blue part aloud.";
+      this.#message.textContent = "Your turn. Breathe in, then read the blue part aloud: slowly, in one go.";
       return;
     }
     this.#listening = i;
@@ -217,7 +217,9 @@ export class ReadingView {
       this.#message.textContent = "Well done!";
     } else {
       this.#message.textContent =
-        this.#current === 0 ? "Breathe in, then read the blue part aloud." : "Breathe in, then read the next part.";
+        this.#current === 0
+          ? "Breathe in, then read the blue part aloud: slowly, in one go."
+          : "Breathe in, then read the next part in one go.";
     }
     this.#again.textContent = done ? "Start again" : "Again";
     this.#next.textContent = done ? (lastSentence ? "Finish" : "Next sentence") : "Next";
