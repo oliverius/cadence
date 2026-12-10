@@ -17,19 +17,30 @@ export class Voice {
     synth.addEventListener?.("voiceschanged", () => this.#pickVoice());
   }
 
-  /** @param {string} text */
-  say(text) {
+  /** Kept so the utterance isn't garbage-collected mid-speech, which loses its end event in Chrome. */
+  #utterance = /** @type {SpeechSynthesisUtterance | null} */ (null);
+
+  /** @param {string} text @param {{ rate?: number, onEnd?: () => void }} options */
+  say(text, { rate = 0.9, onEnd } = {}) {
     const synth = globalThis.speechSynthesis;
-    if (!synth || !this.enabled) return;
+    if (!synth || !this.enabled) return false;
     synth.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = this.#voice?.lang ?? "en-GB";
     if (this.#voice) utterance.voice = this.#voice;
-    utterance.rate = 0.9;
+    utterance.rate = rate;
+    if (onEnd) utterance.addEventListener("end", () => this.#utterance === utterance && onEnd());
+    this.#utterance = utterance;
     synth.speak(utterance);
+    return true;
+  }
+
+  get available() {
+    return Boolean(globalThis.speechSynthesis);
   }
 
   cancel() {
+    this.#utterance = null;
     globalThis.speechSynthesis?.cancel();
   }
 

@@ -40,7 +40,7 @@
             <span class="big-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48"><path d="M6 10c7-2 13-1 18 3 5-4 11-5 18-3v28c-7-2-13-1-18 3-5-4-11-5-18-3Z M24 13v28" /></svg>
             </span>
-            Read
+            <span>Read<span class="big-sub">with a helper</span></span>
           </button>
           <button class="big-button calm" data-go="box">
             <span class="big-icon" aria-hidden="true">
@@ -67,7 +67,15 @@
         <button class="back-button" data-go="menu" aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
         <h2>Choose a level</h2>
       </header>
-      <p class="level-legend">Each <span class="legend-icon"></span> is one breath.</p>
+      <section class="how-to" aria-label="How it works">
+        <h3>Read aloud, with a helper listening</h3>
+        <ol>
+          <li>Each <span class="legend-icon"></span> is one breath: breathe in there.</li>
+          <li>Read the blue part aloud in one go, slowly, without stopping inside it.</li>
+          <li>The helper listens, then taps <b>Next</b>, or <b>Again</b> to try that part once more.</li>
+        </ol>
+        <p>Not sure how it sounds? Tap <b>Read it to me</b>.</p>
+      </section>
       <div class="level-list"></div>
     </main>
 
@@ -81,9 +89,20 @@
         <p class="sentence-count"></p>
       </header>
       <div class="sentence" aria-live="polite"></div>
-      <p class="reading-message"></p>
+      <div class="reading-guide">
+        <p class="reading-message"></p>
+        <p class="helper-note">Helper: tap <b>Next</b> if that part was said in one go, or <b>Again</b> to try it once more.</p>
+      </div>
       <footer class="bottom-bar">
-        <button class="wide-button secondary" data-action="restart">Start again</button>
+        <button class="wide-button listen" data-action="listen">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" class="speaker" />
+            <path d="M15.5 9a4 4 0 0 1 0 6 M18 6.5a7.5 7.5 0 0 1 0 11" />
+          </svg>
+          <span class="label">Read it to me</span>
+        </button>
+        <span class="bar-gap"></span>
+        <button class="wide-button secondary" data-action="again">Again</button>
         <button class="wide-button primary" data-action="next">Next</button>
       </footer>
     </main>

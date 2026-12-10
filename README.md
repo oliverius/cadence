@@ -10,7 +10,11 @@ It is made for an iPad, with big buttons and touch, and an adult sitting alongsi
 
 ## Read
 
-Five levels of two sentences each. Each sentence is divided into short breath groups of about 4 to 7 syllables, with a small wind icon in front of each one: one icon, one breath. The pauses are small, like someone reading an audiobook. The group to read is highlighted in blue; tap the sentence or **Next** for the next one. There is no timer: the goal is to say each group slowly and whole, without breaking words.
+Reading needs a helper: the app doesn't listen, a person does.
+
+Five levels of two sentences each. Each sentence is divided into short breath groups of about 4 to 7 syllables, with a small wind icon in front of each one: one icon, one breath. The pauses are small, like someone reading an audiobook. She reads the blue group aloud in one go; the helper listens and taps **Next** (or the sentence) to move on, or **Again** to try that group once more. There is no timer: the goal is to say each group slowly and whole, without breaking words.
+
+**Read it to me** reads the sentence aloud the same way, slowly, one breath group at a time with a pause at each icon, then hands back to her.
 
 1. **Short sentences**: two short breaths.
 2. **Commas**: breathe at the comma, and before "to" and "in".

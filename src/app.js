@@ -17,6 +17,7 @@ const breathing = new BreathingView(byId("breathing"), settings);
 /** @param {string} target "menu", "levels", "box", "speech" or "level-N" */
 function show(target) {
   breathing.stop();
+  reading.stopListening();
   const breathingMode = target === "box" || target === "speech" ? target : null;
   const level = target.startsWith("level-") ? Number(target.slice(6)) : null;
   const id = breathingMode ? "breathing" : level !== null ? "reading" : target;
