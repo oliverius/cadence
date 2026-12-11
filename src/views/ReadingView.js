@@ -7,9 +7,15 @@ import { Voice } from "../Voice.js";
 import { breathIcon } from "./breathIcon.js";
 import { VoiceRibbon } from "./VoiceRibbon.js";
 
-/** Slow, like an audiobook, with a pause at each breath mark. */
+/** Slow, like an audiobook, with an audible breath in at each breath mark, for her to copy. */
 const LISTEN_RATE = 0.85;
-const LISTEN_PAUSE_SECONDS = 0.7;
+const LISTEN_PAUSE_SECONDS = 0.3;
+const BREATH_URL = "media/breath-in.wav";
+/**
+ * The clip is 0.94 s, but the first play also loads it (iOS ignores preload until a tap), so the
+ * fallback for a missing end event allows for that.
+ */
+const BREATH_TIMEOUT_SECONDS = 4;
 
 /**
  * @typedef {import("../Microphone.js").Microphone} Microphone
@@ -21,7 +27,8 @@ const LISTEN_PAUSE_SECONDS = 0.7;
  * helper taps Next when a group was said in one go, or Again to try it once more. No timer:
  * being understood comes from saying each group slowly and whole, not from speed.
  *
- * "Read it to me" reads the sentence aloud the same way, group by group, then hands back to her.
+ * "Read it to me" reads the sentence aloud the same way, group by group, with a recorded breath in
+ * before each, then hands back to her.
  *
  * With the microphone allowed, each sentence is recorded while she reads it. At the end she can
  * hear herself, with her voice drawn as a ribbon; the helper's Next taps mark the breath groups,
@@ -55,6 +62,10 @@ export class ReadingView {
   /** Breath group being read aloud by "Read it to me", or -1. */
   #listening = -1;
   #listenTimer = 0;
+  /** One element, so the play inside the "Read it to me" tap lets later plays through (iOS). */
+  #breath = new Audio(BREATH_URL);
+  /** What follows the breath now playing. */
+  #afterBreath = /** @type {(() => void) | null} */ (null);
 
   /** Bumped whenever a recording starts or is abandoned, so late async results are ignored. */
   #take = 0;
@@ -94,6 +105,8 @@ export class ReadingView {
     this.#again.addEventListener("click", () => this.#tap.allow() && this.#tryAgain());
     this.#listen.addEventListener("click", () => this.#tap.allow() && this.#onListen());
     this.#listen.hidden = !this.#voice.available;
+    this.#breath.preload = "auto";
+    this.#breath.addEventListener("ended", () => this.#breathDone());
     addEventListener("resize", () => this.#fit());
   }
 
@@ -245,6 +258,7 @@ export class ReadingView {
     this.#take++;
     this.#mic.discardRecording();
     this.#current = 0;
+    this.#voice.unlock(); // the first group is now spoken after the breath, outside this tap
     this.#speakGroup(0);
   }
 
@@ -253,6 +267,8 @@ export class ReadingView {
     if (this.#listening < 0) return;
     this.#listening = -1;
     clearTimeout(this.#listenTimer);
+    this.#afterBreath = null;
+    this.#breath.pause();
     this.#voice.cancel();
     this.#render(false);
     if (resume) this.#startRecording();
@@ -275,9 +291,26 @@ export class ReadingView {
       if (this.#listening !== i) return;
       this.#listenTimer = setTimeout(() => this.#listening === i && this.#speakGroup(i + 1), LISTEN_PAUSE_SECONDS * 1000);
     };
-    this.#voice.say(chunk.words.map((w) => w.text).join(" "), { rate: LISTEN_RATE, onEnd: next });
-    // In case the end event never comes (it is unreliable on some browsers): a generous estimate.
-    this.#listenTimer = setTimeout(next, (chunk.syllables * 0.4) / LISTEN_RATE * 1000 + 2000);
+    const speak = () => {
+      if (this.#listening !== i) return;
+      this.#voice.say(chunk.words.map((w) => w.text).join(" "), { rate: LISTEN_RATE, onEnd: next });
+      // In case the end event never comes (it is unreliable on some browsers): a generous estimate.
+      this.#listenTimer = setTimeout(next, (chunk.syllables * 0.4) / LISTEN_RATE * 1000 + 2000);
+    };
+    this.#afterBreath = speak;
+    this.#breath.currentTime = 0;
+    this.#breath.play().catch(() => this.#breathDone());
+    this.#listenTimer = setTimeout(() => this.#breathDone(), BREATH_TIMEOUT_SECONDS * 1000);
+  }
+
+  /** Runs what follows the breath once, whether it ended, failed to play or timed out. */
+  #breathDone() {
+    const then = this.#afterBreath;
+    if (!then) return;
+    this.#afterBreath = null;
+    clearTimeout(this.#listenTimer);
+    this.#breath.pause();
+    then();
   }
 
   // Drawing

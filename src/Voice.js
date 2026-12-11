@@ -35,6 +35,15 @@ export class Voice {
     return true;
   }
 
+  /** Speaks silence inside a tap, so a first cue that comes later still plays (iOS). */
+  unlock() {
+    const synth = globalThis.speechSynthesis;
+    if (!synth || !this.enabled) return;
+    const utterance = new SpeechSynthesisUtterance(" ");
+    utterance.volume = 0;
+    synth.speak(utterance);
+  }
+
   get available() {
     return Boolean(globalThis.speechSynthesis);
   }
