@@ -350,16 +350,25 @@ p {
 
 /* Reading */
 
+.sentence-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 28px;
+  background: var(--card);
+}
+
 .sentence {
   flex: 1;
   display: block;
   width: 100%;
   min-height: 0;
   overflow: hidden;
-  padding: clamp(24px, 4vw, 48px);
-  border: 2px solid var(--border);
-  border-radius: 28px;
-  background: var(--card);
+  padding: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) 8px;
   font-size: clamp(2rem, 4.2vw, 3.3rem);
   line-height: 1.9;
   text-align: left;
@@ -441,6 +450,96 @@ p {
   100% { transform: scale(1); }
 }
 
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 clamp(16px, 3vw, 28px) clamp(16px, 3vw, 28px);
+}
+
+.next-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 76px;
+  margin-left: auto;
+  padding: 0 28px 0 34px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--reading);
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.next-button svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.restart-button {
+  min-height: 56px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(255 253 248 / 0.94);
+  color: var(--reading);
+  font-size: clamp(4rem, 12vw, 8rem);
+  font-weight: 800;
+}
+
+.countdown.breathe {
+  color: var(--breath);
+  font-size: clamp(2.6rem, 7vw, 5rem);
+}
+
+.rec-sign {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 2px solid var(--breath);
+  border-radius: 999px;
+  background: #fde8ea;
+  color: var(--breath);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.rec-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--breath);
+  animation: rec-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes rec-blink {
+  50% { opacity: 0.25; }
+}
+
 .reading-guide {
   display: grid;
   gap: 4px;
@@ -452,11 +551,6 @@ p {
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--muted);
-}
-
-.helper-note {
-  color: var(--muted);
-  font-size: 1.05rem;
 }
 
 .ribbon-box {
@@ -497,10 +591,6 @@ p {
   color: #7a2a1c;
 }
 
-.bar-gap {
-  flex: 1;
-}
-
 .wide-button.listen {
   display: flex;
   align-items: center;
@@ -514,6 +604,34 @@ p {
 .wide-button.listen.active {
   border-color: var(--out);
   color: var(--out);
+}
+
+.wide-button.record {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  border: 2px solid var(--breath);
+  background: var(--card);
+  color: var(--breath);
+}
+
+.wide-button.record.active {
+  background: var(--breath);
+  color: white;
+}
+
+.wide-button.record svg {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.wide-button.record .capsule {
+  fill: currentColor;
 }
 
 .wide-button.listen svg {
@@ -787,18 +905,42 @@ p {
     flex-wrap: wrap;
   }
 
-  .sentence {
-    padding: 16px 18px;
+  .sentence-card {
     border-radius: 20px;
+  }
+
+  .sentence {
+    padding: 16px 18px 4px;
     font-size: 2rem;
+  }
+
+  .card-actions {
+    padding: 0 12px 12px;
+  }
+
+  .next-button {
+    min-height: 60px;
+    padding: 0 18px 0 22px;
+    border-radius: 16px;
+    font-size: 1.2rem;
+  }
+
+  .next-button svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .restart-button {
+    font-size: 1rem;
+  }
+
+  .rec-sign {
+    padding: 4px 10px;
+    font-size: 1rem;
   }
 
   .reading-message {
     font-size: 1.15rem;
-  }
-
-  .helper-note {
-    font-size: 0.95rem;
   }
 
   .bottom-bar {
@@ -813,7 +955,8 @@ p {
     font-size: 1.2rem;
   }
 
-  .wide-button.listen svg {
+  .wide-button.listen svg,
+  .wide-button.record svg {
     width: 28px;
     height: 28px;
   }
@@ -841,7 +984,7 @@ p {
   }
 }
 
-/* Phones in portrait: "Read it to me" gets its own row above Again and Next */
+/* Phones in portrait: the bottom buttons share the width, and wrap if they must */
 
 @media (max-width: 520px) {
   .bottom-bar {
@@ -849,16 +992,9 @@ p {
   }
 
   .bottom-bar .wide-button {
-    flex: 1;
-  }
-
-  .wide-button.listen {
-    flex-basis: 100%;
+    flex: 1 1 auto;
     justify-content: center;
-  }
-
-  .bar-gap {
-    display: none;
+    padding: 0 14px;
   }
 
   .breath-sound .option-name {

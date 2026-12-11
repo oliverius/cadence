@@ -18,6 +18,12 @@ const BREATH_URL = "media/breath-in.wav";
  * fallback for a missing end event allows for that.
  */
 const BREATH_TIMEOUT_SECONDS = 4;
+/** Before a recording; it ends on the breath before the first group, which is the exercise. */
+const COUNTDOWN = [
+  { text: "3", seconds: 1 },
+  { text: "2", seconds: 1 },
+  { text: "Breathe in", seconds: 1.5 },
+];
 
 /**
  * @typedef {import("../Microphone.js").Microphone} Microphone
@@ -26,26 +32,31 @@ const BREATH_TIMEOUT_SECONDS = 4;
  */
 
 /**
- * One level's sentences, one breath group at a time, read aloud with a helper listening. The
- * helper taps Next when a group was said in one go, or Again to try it once more. No timer:
- * being understood comes from saying each group slowly and whole, not from speed.
+ * One level's sentences, one breath group at a time. Three ways to use a sentence:
  *
- * "Read it to me" reads the sentence aloud the same way, group by group, with a recorded breath in
- * before each (unless turned off in the settings), then hands back to her.
- *
- * With the microphone allowed, each sentence is recorded while she reads it. At the end she can
- * hear herself, with her voice drawn as a ribbon; the helper's Next taps mark the breath groups,
- * so the replay highlights each group as it plays and the ribbon shows where she paused.
+ * - Practice: "Next part" (or a tap on the text) moves to the next group. Nothing moves by itself,
+ *   so trying a group again needs no button. No timer: being understood comes from saying each
+ *   group slowly and whole, not from speed.
+ * - "Read it to me" reads the sentence aloud the same way, group by group, with a recorded breath
+ *   in before each (unless turned off in the settings), then hands back to her.
+ * - "Record myself": a countdown, then the sentence is recorded while she steps through it, with a
+ *   red "Recording" sign on screen. The mic is opened for it and closed after, so it is never on
+ *   unseen. At the end she can hear herself, with her voice drawn as a ribbon; the "Next part" taps
+ *   mark the breath groups, so the replay highlights each group as it plays.
  */
 export class ReadingView {
   #root;
   #sentence;
   #message;
-  #helperNote;
   #next;
-  #again;
+  #nextLabel;
+  #restart;
+  #countdown;
+  #recSign;
   #listen;
   #listenLabel;
+  #record;
+  #recordLabel;
   #ribbonBox;
   #ribbon;
   #title;
@@ -71,9 +82,12 @@ export class ReadingView {
   /** What follows the breath now playing. */
   #afterBreath = /** @type {(() => void) | null} */ (null);
 
+  /** Counting down before a recording, or opening the mic for it. */
+  #counting = false;
+  #countTimer = 0;
   /** Bumped whenever a recording starts or is abandoned, so late async results are ignored. */
   #take = 0;
-  /** Seconds into the recording at each Next: the ends of the breath groups. */
+  /** Seconds into the recording at each "Next part": the ends of the breath groups. */
   /** @type {number[]} */
   #ticks = [];
   /** @type {Recording | null} */
@@ -94,11 +108,15 @@ export class ReadingView {
     const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (root.querySelector(s));
     this.#sentence = q(".sentence");
     this.#message = q(".reading-message");
-    this.#helperNote = q(".helper-note");
     this.#next = /** @type {HTMLButtonElement} */ (q('[data-action="next"]'));
-    this.#again = /** @type {HTMLButtonElement} */ (q('[data-action="again"]'));
+    this.#nextLabel = q('[data-action="next"] .label');
+    this.#restart = /** @type {HTMLButtonElement} */ (q('[data-action="restart"]'));
+    this.#countdown = q(".countdown");
+    this.#recSign = q(".rec-sign");
     this.#listen = /** @type {HTMLButtonElement} */ (q('[data-action="listen"]'));
     this.#listenLabel = q('[data-action="listen"] .label');
+    this.#record = /** @type {HTMLButtonElement} */ (q('[data-action="record"]'));
+    this.#recordLabel = q('[data-action="record"] .label');
     this.#ribbonBox = q(".ribbon-box");
     this.#ribbon = new VoiceRibbon(/** @type {SVGSVGElement} */ (/** @type {unknown} */ (q(".voice-ribbon"))));
     this.#title = q(".level-title");
@@ -107,9 +125,11 @@ export class ReadingView {
 
     this.#sentence.addEventListener("click", () => this.#tap.allow() && this.#advance());
     this.#next.addEventListener("click", () => this.#tap.allow() && this.#advance());
-    this.#again.addEventListener("click", () => this.#tap.allow() && this.#tryAgain());
+    this.#restart.addEventListener("click", () => this.#tap.allow() && this.#show(this.#sentenceIndex));
     this.#listen.addEventListener("click", () => this.#tap.allow() && this.#onListen());
+    this.#record.addEventListener("click", () => this.#tap.allow() && this.#onRecord());
     this.#listen.hidden = !this.#voice.available;
+    this.#record.hidden = !("getUserMedia" in (navigator.mediaDevices ?? {}) && "MediaRecorder" in globalThis);
     this.#breath.preload = "auto";
     this.#breath.addEventListener("ended", () => this.#breathDone());
     addEventListener("resize", () => this.#fit());
@@ -128,12 +148,11 @@ export class ReadingView {
     return this.#root;
   }
 
-  /** Stops anything that makes or records sound. */
+  /** Stops anything that makes or records sound, and closes the mic. */
   stop() {
     this.#stopListening();
     this.#stopPlaying();
-    this.#take++;
-    this.#mic.discardRecording();
+    this.#endRecording();
   }
 
   get #done() {
@@ -141,38 +160,31 @@ export class ReadingView {
   }
 
   #onListen() {
+    if (this.#counting || this.#mic.recording) return;
     if (this.#playing >= 0) this.#stopPlaying();
-    else if (this.#listening >= 0) this.#stopListening(true);
+    else if (this.#listening >= 0) this.#stopListening();
     else if (this.#done && this.#recording) this.#startPlaying();
     else this.#startListening();
   }
 
   #advance() {
+    if (this.#counting) return;
     if (this.#playing >= 0) {
       this.#stopPlaying();
     } else if (this.#listening >= 0) {
-      this.#stopListening(true);
+      this.#stopListening();
     } else if (!this.#done) {
       this.#current++;
-      if (this.#done) this.#finishRecording();
-      else if (this.#mic.recording) this.#ticks.push(this.#mic.recordingSeconds);
+      if (this.#mic.recording) {
+        if (this.#done) this.#finishRecording();
+        else this.#ticks.push(this.#mic.recordingSeconds);
+      }
       this.#render(true);
     } else if (this.#sentenceIndex + 1 < LEVELS[this.#level].sentences.length) {
       this.#show(this.#sentenceIndex + 1);
     } else {
       this.#onFinish();
     }
-  }
-
-  #tryAgain() {
-    this.#stopPlaying();
-    if (this.#listening >= 0) this.#stopListening(true);
-    if (this.#done) {
-      this.#show(this.#sentenceIndex);
-      return;
-    }
-    this.#render(true);
-    this.#message.textContent = "Take a breath and try that part again.";
   }
 
   /** @param {number} index */
@@ -182,35 +194,81 @@ export class ReadingView {
     this.#sentenceIndex = index;
     this.#chunks = parsePhrased(sentences[index]);
     this.#current = 0;
+    this.#recording = null;
     this.#count.textContent = `${index + 1} of ${sentences.length}`;
     this.#build();
-    this.#startRecording();
     this.#render(false);
   }
 
   // Recording
 
-  /** Starts a fresh take once the mic is open; nothing happens without one. */
-  #startRecording() {
+  #onRecord() {
+    if (this.#counting || this.#mic.recording) {
+      this.#endRecording();
+      this.#current = 0;
+      this.#render(false);
+      return;
+    }
+    this.#stopListening();
+    this.#stopPlaying();
     const take = ++this.#take;
     this.#recording = null;
     this.#ticks = [];
-    const begin = () => {
-      if (take === this.#take && !this.#done && this.#listening < 0) this.#mic.startRecording();
-    };
-    if (this.#mic.ready) begin();
-    else this.#mic.pending?.then((ok) => ok && begin());
+    this.#current = 0;
+    this.#counting = true;
+    this.#countdown.textContent = "";
+    this.#render(false);
+    // Opened inside this tap (iOS); the permission prompt, the first time, comes here.
+    this.#mic.open().then((ok) => {
+      if (take !== this.#take) return;
+      if (ok) {
+        this.#countDown(0, take);
+        return;
+      }
+      this.#counting = false;
+      this.#render(false);
+      this.#message.textContent = "The microphone isn't available, so nothing can be recorded.";
+    });
+  }
+
+  /** @param {number} step @param {number} take */
+  #countDown(step, take) {
+    if (take !== this.#take) return;
+    if (step < COUNTDOWN.length) {
+      this.#countdown.textContent = COUNTDOWN[step].text;
+      this.#countdown.classList.toggle("breathe", step === COUNTDOWN.length - 1);
+      this.#countTimer = setTimeout(() => this.#countDown(step + 1, take), COUNTDOWN[step].seconds * 1000);
+      return;
+    }
+    this.#counting = false;
+    if (!this.#mic.startRecording()) {
+      this.#endRecording();
+      this.#render(false);
+      this.#message.textContent = "This browser can't record, sorry.";
+      return;
+    }
+    this.#render(true);
   }
 
   #finishRecording() {
     const take = this.#take;
     const ticks = this.#ticks;
     this.#mic.stopRecording().then((recording) => {
-      if (!recording || take !== this.#take || recording.rms.length < 5) return;
+      if (take !== this.#take) return;
+      this.#mic.close();
+      if (!recording || recording.rms.length < 5) return;
       this.#recording = recording;
       this.#ribbon.draw(recording, ticks);
       this.#render(false);
     });
+  }
+
+  /** Abandons a countdown or recording in progress and closes the mic. */
+  #endRecording() {
+    clearTimeout(this.#countTimer);
+    this.#counting = false;
+    this.#take++;
+    this.#mic.close();
   }
 
   // Replay
@@ -260,15 +318,12 @@ export class ReadingView {
 
   /** Reads from the start, one breath group per utterance; the first is spoken inside the tap (iOS). */
   #startListening() {
-    this.#take++;
-    this.#mic.discardRecording();
     this.#current = 0;
-    this.#voice.unlock(); // the first group is now spoken after the breath, outside this tap
+    this.#voice.unlock(); // the first group is spoken after the breath, outside this tap
     this.#speakGroup(0);
   }
 
-  /** @param {boolean} [resume] start her recording again, as when it ends by itself */
-  #stopListening(resume = false) {
+  #stopListening() {
     if (this.#listening < 0) return;
     this.#listening = -1;
     clearTimeout(this.#listenTimer);
@@ -276,14 +331,12 @@ export class ReadingView {
     this.#breath.pause();
     this.#voice.cancel();
     this.#render(false);
-    if (resume) this.#startRecording();
   }
 
   /** @param {number} i */
   #speakGroup(i) {
     if (i >= this.#chunks.length) {
       this.#listening = -1;
-      this.#startRecording();
       this.#render(false);
       this.#message.textContent = "Your turn. Breathe in, then read the blue part aloud: slowly, in one go.";
       return;
@@ -381,6 +434,9 @@ export class ReadingView {
   #render(moved) {
     const listening = this.#listening >= 0;
     const playing = this.#playing >= 0;
+    const counting = this.#counting;
+    const recordingNow = this.#mic.recording;
+    const busy = listening || playing || counting || recordingNow;
     const highlighted = listening ? this.#listening : playing ? this.#playing : this.#current;
     const done = !listening && !playing && this.#done;
     for (const el of this.#sentence.querySelectorAll(".chunk, .breath-mark")) {
@@ -398,25 +454,37 @@ export class ReadingView {
 
     const replay = this.#done && this.#recording !== null && !listening;
     this.#ribbonBox.hidden = !replay;
-    this.#helperNote.hidden = this.#done && !listening;
+    this.#countdown.hidden = !counting;
+    this.#recSign.hidden = !recordingNow;
+
+    this.#listen.disabled = counting || recordingNow;
     this.#listen.classList.toggle("active", listening || playing);
     this.#listen.classList.toggle("replay", replay);
     this.#listenLabel.textContent = listening || playing ? "Stop" : replay ? "Hear myself" : "Read it to me";
 
+    this.#record.disabled = listening || playing;
+    this.#record.classList.toggle("active", counting || recordingNow);
+    this.#recordLabel.textContent = counting || recordingNow ? "Stop" : this.#recording ? "Record again" : "Record myself";
+
     const lastSentence = this.#sentenceIndex + 1 >= LEVELS[this.#level].sentences.length;
-    if (listening) {
+    this.#next.disabled = counting;
+    this.#nextLabel.textContent = done ? (lastSentence ? "Finish" : "Next sentence") : "Next part";
+    this.#restart.hidden = busy || (this.#current === 0 && this.#recording === null);
+
+    if (counting) {
+      this.#message.textContent = "Get ready to read.";
+    } else if (listening) {
       this.#message.textContent = "Listen to where the breaths go.";
     } else if (playing) {
       this.#message.textContent = "Listen: did each part go in one breath?";
     } else if (done) {
       this.#message.textContent = replay ? "Well done! Tap “Hear myself” to listen back." : "Well done!";
+    } else if (this.#current === 0) {
+      this.#message.textContent = recordingNow
+        ? "Read the blue part aloud: slowly, in one go."
+        : "Breathe in, then read the blue part aloud: slowly, in one go.";
     } else {
-      this.#message.textContent =
-        this.#current === 0
-          ? "Breathe in, then read the blue part aloud: slowly, in one go."
-          : "Breathe in, then read the next part in one go.";
+      this.#message.textContent = "Breathe in, then read the next part in one go.";
     }
-    this.#again.textContent = this.#done && !listening ? "Start again" : "Again";
-    this.#next.textContent = this.#done && !listening ? (lastSentence ? "Finish" : "Next sentence") : "Next";
   }
 }

@@ -85,10 +85,20 @@
         </div>
         <p class="sentence-count"></p>
       </header>
-      <div class="sentence" aria-live="polite"></div>
+      <div class="sentence-card">
+        <div class="sentence" aria-live="polite"></div>
+        <div class="card-actions">
+          <p class="rec-sign" hidden><span class="rec-dot"></span>Recording</p>
+          <button class="restart-button" data-action="restart">Start again</button>
+          <button class="next-button" data-action="next">
+            <span class="label">Next part</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13 M12 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+        <div class="countdown" aria-live="assertive" hidden></div>
+      </div>
       <div class="reading-guide">
         <p class="reading-message"></p>
-        <p class="helper-note">Helper: tap <b>Next</b> if that part was said in one go, or <b>Again</b> to try it once more.</p>
         <div class="ribbon-box" hidden>
           <svg class="voice-ribbon" aria-label="Your voice: the gaps are pauses, the red lines are the breaths"></svg>
         </div>
@@ -101,9 +111,13 @@
           </svg>
           <span class="label">Read it to me</span>
         </button>
-        <span class="bar-gap"></span>
-        <button class="wide-button secondary" data-action="again">Again</button>
-        <button class="wide-button primary" data-action="next">Next</button>
+        <button class="wide-button record" data-action="record">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" class="capsule" />
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21 M8.5 21h7" />
+          </svg>
+          <span class="label">Record myself</span>
+        </button>
       </footer>
     </main>
 

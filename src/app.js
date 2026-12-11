@@ -20,9 +20,8 @@ const breathing = new BreathingView(byId("breathing"), settings, mic);
 function show(target) {
   breathing.stop();
   reading.stop();
-  // The mic is asked for on the way into Read (inside the tap, as iOS requires) and released in the menu.
+  // The mic is opened by the tap that needs it (Record myself, Start in Long breath out) and released here.
   if (target === "menu") mic.close();
-  if (target === "levels") mic.open();
   const breathingMode = target === "box" || target === "speech" ? target : null;
   const level = target.startsWith("level-") ? Number(target.slice(6)) : null;
   const id = breathingMode ? "breathing" : level !== null ? "reading" : target;
