@@ -13,7 +13,7 @@ const screens = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".sc
 const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 const mic = new Microphone();
-const reading = new ReadingView(byId("reading"), () => show("levels"), mic);
+const reading = new ReadingView(byId("reading"), () => show("levels"), mic, settings);
 const breathing = new BreathingView(byId("breathing"), settings, mic);
 
 /** @param {string} target "menu", "levels", "box", "speech" or "level-N" */
@@ -41,6 +41,7 @@ function buildLevels() {
   const legend = byId("levels").querySelector(".legend-icon");
   if (!list || !legend) return;
   legend.replaceChildren(breathIcon());
+  showBreathSound();
   const last = settings.get("level") - 1;
   list.replaceChildren(
     ...LEVELS.map((level, i) => {
@@ -57,8 +58,21 @@ function buildLevels() {
   );
 }
 
+function showBreathSound() {
+  const on = String(settings.get("breath"));
+  for (const chip of byId("levels").querySelectorAll("[data-breath]")) {
+    chip.setAttribute("aria-checked", String(/** @type {HTMLElement} */ (chip).dataset.breath === on));
+  }
+}
+
 document.addEventListener("click", (event) => {
-  const target = /** @type {HTMLElement} */ (event.target).closest("[data-go]");
+  const element = /** @type {HTMLElement} */ (event.target);
+  const breath = element.closest("[data-breath]");
+  if (breath instanceof HTMLElement) {
+    settings.set("breath", Number(breath.dataset.breath));
+    showBreathSound();
+  }
+  const target = element.closest("[data-go]");
   if (target instanceof HTMLElement && target.dataset.go) show(target.dataset.go);
 });
 

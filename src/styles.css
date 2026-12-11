@@ -337,6 +337,11 @@ p {
   font-weight: 700;
 }
 
+.breath-sound {
+  width: min(820px, 100%);
+  margin: 8px auto 0;
+}
+
 .legend-icon {
   color: var(--breath);
   font-size: 1.6em;

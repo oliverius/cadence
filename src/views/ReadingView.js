@@ -9,7 +9,9 @@ import { VoiceRibbon } from "./VoiceRibbon.js";
 
 /** Slow, like an audiobook, with an audible breath in at each breath mark, for her to copy. */
 const LISTEN_RATE = 0.85;
+/** After each group: short when the breath sound follows, since it fills the gap itself. */
 const LISTEN_PAUSE_SECONDS = 0.3;
+const LISTEN_PAUSE_SILENT_SECONDS = 0.7;
 const BREATH_URL = "media/breath-in.wav";
 /**
  * The clip is 0.94 s, but the first play also loads it (iOS ignores preload until a tap), so the
@@ -20,6 +22,7 @@ const BREATH_TIMEOUT_SECONDS = 4;
 /**
  * @typedef {import("../Microphone.js").Microphone} Microphone
  * @typedef {import("../Microphone.js").Recording} Recording
+ * @typedef {import("../Settings.js").Settings} Settings
  */
 
 /**
@@ -28,7 +31,7 @@ const BREATH_TIMEOUT_SECONDS = 4;
  * being understood comes from saying each group slowly and whole, not from speed.
  *
  * "Read it to me" reads the sentence aloud the same way, group by group, with a recorded breath in
- * before each, then hands back to her.
+ * before each (unless turned off in the settings), then hands back to her.
  *
  * With the microphone allowed, each sentence is recorded while she reads it. At the end she can
  * hear herself, with her voice drawn as a ribbon; the helper's Next taps mark the breath groups,
@@ -50,6 +53,7 @@ export class ReadingView {
   #count;
   #onFinish;
   #mic;
+  #settings;
   #tap = new TapGuard();
   #voice = new Voice();
 
@@ -81,11 +85,12 @@ export class ReadingView {
   /** Breath group shown during replay, or -1. */
   #playing = -1;
 
-  /** @param {HTMLElement} root @param {() => void} onFinish @param {Microphone} mic */
-  constructor(root, onFinish, mic) {
+  /** @param {HTMLElement} root @param {() => void} onFinish @param {Microphone} mic @param {Settings} settings */
+  constructor(root, onFinish, mic, settings) {
     this.#root = root;
     this.#onFinish = onFinish;
     this.#mic = mic;
+    this.#settings = settings;
     const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (root.querySelector(s));
     this.#sentence = q(".sentence");
     this.#message = q(".reading-message");
@@ -286,10 +291,12 @@ export class ReadingView {
     this.#listening = i;
     this.#render(i > 0);
     const chunk = this.#chunks[i];
+    const breath = this.#settings.get("breath") === 1;
+    const pause = breath ? LISTEN_PAUSE_SECONDS : LISTEN_PAUSE_SILENT_SECONDS;
     const next = () => {
       clearTimeout(this.#listenTimer);
       if (this.#listening !== i) return;
-      this.#listenTimer = setTimeout(() => this.#listening === i && this.#speakGroup(i + 1), LISTEN_PAUSE_SECONDS * 1000);
+      this.#listenTimer = setTimeout(() => this.#listening === i && this.#speakGroup(i + 1), pause * 1000);
     };
     const speak = () => {
       if (this.#listening !== i) return;
@@ -297,6 +304,10 @@ export class ReadingView {
       // In case the end event never comes (it is unreliable on some browsers): a generous estimate.
       this.#listenTimer = setTimeout(next, (chunk.syllables * 0.4) / LISTEN_RATE * 1000 + 2000);
     };
+    if (!breath) {
+      speak();
+      return;
+    }
     this.#afterBreath = speak;
     this.#breath.currentTime = 0;
     this.#breath.play().catch(() => this.#breathDone());

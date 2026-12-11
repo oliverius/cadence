@@ -11,8 +11,8 @@ export const BOX_SECONDS = [3, 4, 5];
 export const BOX_ROUNDS = [3, 5, 8];
 export const OUT_SECONDS = [4, 6, 8, 10];
 
-/** voice: 1 for spoken cues, 0 for silent. */
-const DEFAULTS = { level: 1, boxSeconds: 4, boxRounds: 5, outSeconds: 6, voice: 1 };
+/** voice: 1 for spoken cues, 0 for silent. breath: 1 for the breath in before each group in "Read it to me". */
+const DEFAULTS = { level: 1, boxSeconds: 4, boxRounds: 5, outSeconds: 6, voice: 1, breath: 1 };
 
 /** @typedef {keyof typeof DEFAULTS} Key */
 
@@ -23,6 +23,7 @@ const VALID = {
   boxRounds: (v) => BOX_ROUNDS.includes(/** @type {number} */ (v)),
   outSeconds: (v) => OUT_SECONDS.includes(/** @type {number} */ (v)),
   voice: (v) => v === 0 || v === 1,
+  breath: (v) => v === 0 || v === 1,
 };
 
 export class Settings {
