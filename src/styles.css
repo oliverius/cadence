@@ -394,6 +394,10 @@ p {
   color: #1b2a31;
 }
 
+.sentence.measuring .chunk {
+  font-weight: 700;
+}
+
 .chunk.current {
   background: var(--reading-soft);
   box-shadow: inset 0 -0.12em 0 var(--reading);
@@ -704,4 +708,172 @@ p {
     width: 52px;
     height: 52px;
   }
+}
+
+/* Phones: smaller controls, in portrait and landscape */
+
+@media (max-width: 520px), (max-height: 500px) {
+  .screen {
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    gap: 12px;
+  }
+
+  .top-bar {
+    gap: 12px;
+  }
+
+  .back-button,
+  .voice-button {
+    width: 56px;
+    height: 56px;
+  }
+
+  .back-button svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .voice-button svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .sentence-count {
+    font-size: 1rem;
+  }
+
+  .menu-card {
+    padding: 24px 18px;
+  }
+
+  .menu-actions {
+    gap: 14px;
+    margin: 20px 0;
+  }
+
+  .big-button {
+    min-height: 96px;
+  }
+
+  .level-list {
+    gap: 10px;
+  }
+
+  .level-button {
+    grid-template-columns: 44px 1fr auto;
+    gap: 12px;
+    min-height: 64px;
+    padding: 8px 14px 8px 10px;
+    border-radius: 18px;
+    font-size: 1.15rem;
+  }
+
+  .level-number {
+    width: 44px;
+    height: 44px;
+  }
+
+  .level-breaths {
+    gap: 2px;
+    font-size: 1.15rem;
+  }
+
+  .level-legend {
+    font-size: 1.05rem;
+  }
+
+  .breath-sound {
+    flex-wrap: wrap;
+  }
+
+  .sentence {
+    padding: 16px 18px;
+    border-radius: 20px;
+    font-size: 2rem;
+  }
+
+  .reading-message {
+    font-size: 1.15rem;
+  }
+
+  .helper-note {
+    font-size: 0.95rem;
+  }
+
+  .bottom-bar {
+    gap: 10px;
+  }
+
+  .wide-button {
+    min-width: 0;
+    min-height: 60px;
+    padding: 0 18px;
+    border-radius: 16px;
+    font-size: 1.2rem;
+  }
+
+  .wide-button.listen svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .breathing-options {
+    gap: 10px 24px;
+  }
+
+  .option-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .option-name {
+    font-size: 1rem;
+  }
+
+  .chip {
+    min-width: 56px;
+    min-height: 52px;
+    padding: 0 12px;
+    border-radius: 14px;
+    font-size: 1.15rem;
+  }
+}
+
+/* Phones in portrait: "Read it to me" gets its own row above Again and Next */
+
+@media (max-width: 520px) {
+  .bottom-bar {
+    flex-wrap: wrap;
+  }
+
+  .bottom-bar .wide-button {
+    flex: 1;
+  }
+
+  .wide-button.listen {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .bar-gap {
+    display: none;
+  }
+
+  .breath-sound .option-name {
+    flex-basis: 100%;
+  }
+}
+
+/* Phones in landscape: the levels side by side */
+
+@media (max-height: 500px) and (min-width: 521px) {
+  .level-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+#levels {
+  overflow-y: auto;
 }

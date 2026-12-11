@@ -354,16 +354,27 @@ export class ReadingView {
     this.#fit();
   }
 
-  /** Largest font, up to the CSS size, at which the whole sentence fits its box. */
+  /**
+   * Largest font, up to the CSS size, at which the whole sentence fits its box and no breath group
+   * wraps: a group split over two lines reads as two groups (on phones, mostly).
+   */
   #fit() {
     const box = this.#sentence;
     box.style.fontSize = "";
     if (this.#root.hidden) return;
+    const units = /** @type {HTMLElement[]} */ ([...box.querySelectorAll(".unit")]);
+    const wraps = () => {
+      const line = parseFloat(getComputedStyle(box).lineHeight);
+      return units.some((unit) => unit.offsetHeight > line * 1.5);
+    };
+    // Measured all bold, as the highlighted group is, so the size holds as the highlight moves.
+    box.classList.add("measuring");
     let size = parseFloat(getComputedStyle(box).fontSize);
-    while (box.scrollHeight > box.clientHeight + 1 && size > 20) {
+    while ((box.scrollHeight > box.clientHeight + 1 || wraps()) && size > 20) {
       size -= 2;
       box.style.fontSize = `${size}px`;
     }
+    box.classList.remove("measuring");
   }
 
   /** @param {boolean} moved pulse the breath mark of the highlighted group */
