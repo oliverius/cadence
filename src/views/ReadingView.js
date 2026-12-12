@@ -1,5 +1,6 @@
 // @ts-check
 
+import { PauseDetector, PAUSE_SECONDS } from "../Pause.js";
 import { TapGuard } from "../TapGuard.js";
 import { Voice } from "../Voice.js";
 import { breathIcon } from "./breathIcon.js";
@@ -43,7 +44,7 @@ const COUNTDOWN = [
  *   group slowly and whole, not from speed.
  * - "Read it to me" reads it aloud group by group; the second button plays a recorded breath in
  *   before each group, for her to copy. Listening is never logged.
- * - "Record myself": a countdown, then the sentence is recorded while she steps through it, with a
+ * - "Record myself": a countdown, then the sentence is recorded while she reads it, with a
  *   red "Recording" sign. The mic is opened for it and closed after, so it is never on unseen. At
  *   the end she can hear herself, with her voice drawn as a ribbon; the "Highlight next breath" taps mark the
  *   breath groups, so the replay highlights each group as it plays.
@@ -98,6 +99,8 @@ export class ReadingView {
   /** Counting down before a recording, or opening the mic for it. */
   #counting = false;
   #countTimer = 0;
+  #pause = new PauseDetector();
+  #pauseTimer = 0;
   /** Bumped whenever a recording starts or is abandoned, so late async results are ignored. */
   #take = 0;
   /** Seconds into the recording at each "Highlight next breath": the ends of the breath groups. */
@@ -193,7 +196,8 @@ export class ReadingView {
     else this.#startListening(withBreath);
   }
 
-  #advance() {
+  /** @param {number} [tick] seconds into the recording where this group ended, if not now */
+  #advance(tick) {
     if (this.#counting) return;
     if (this.#playing >= 0) {
       this.#stopPlaying();
@@ -205,7 +209,8 @@ export class ReadingView {
         this.#endAttempt(true);
         if (this.#mic.recording) this.#finishRecording();
       } else if (this.#mic.recording) {
-        this.#ticks.push(this.#mic.recordingSeconds);
+        this.#ticks.push(tick ?? this.#mic.recordingSeconds);
+        this.#pause.next();
       }
       this.#render(true);
     }
@@ -259,6 +264,7 @@ export class ReadingView {
     this.#mic.open().then((ok) => {
       if (take !== this.#take) return;
       if (ok) {
+        this.#listenForPauses();
         this.#countDown(0, take);
         return;
       }
@@ -286,11 +292,30 @@ export class ReadingView {
       this.#message.textContent = "This browser can't record, sorry.";
       return;
     }
+    this.#pause.next();
     this.#startAttempt("record");
     this.#render(true);
   }
 
+  /**
+   * While recording, a pause after speaking moves to the next group (and after the last one,
+   * ends the recording), so she needn't tap while reading. Runs from the countdown, which teaches
+   * the detector the room's quiet. A tap on the text still moves on, for the helper.
+   */
+  #listenForPauses() {
+    this.#pause = new PauseDetector();
+    let last = performance.now();
+    clearInterval(this.#pauseTimer);
+    this.#pauseTimer = setInterval(() => {
+      const now = performance.now();
+      const ended = this.#pause.update(this.#mic.rms(), (now - last) / 1000);
+      last = now;
+      if (ended && this.#mic.recording) this.#advance(Math.max(0, this.#mic.recordingSeconds - PAUSE_SECONDS));
+    }, 20);
+  }
+
   #finishRecording() {
+    clearInterval(this.#pauseTimer);
     const take = this.#take;
     const ticks = this.#ticks;
     this.#mic.stopRecording().then((recording) => {
@@ -306,6 +331,7 @@ export class ReadingView {
   /** Abandons a countdown or recording in progress and closes the mic. */
   #endRecording() {
     clearTimeout(this.#countTimer);
+    clearInterval(this.#pauseTimer);
     this.#counting = false;
     this.#take++;
     this.#mic.close();
@@ -517,7 +543,7 @@ export class ReadingView {
     this.#record.classList.toggle("active", counting || recordingNow);
     this.#recordLabel.textContent = counting || recordingNow ? "Stop" : this.#recording ? "Record again" : "Record myself";
 
-    this.#next.hidden = done;
+    this.#next.hidden = done || counting || recordingNow;
     this.#next.disabled = counting;
     this.#restart.hidden = !done;
 

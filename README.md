@@ -18,7 +18,7 @@ She practises one sentence at a time, as often as she likes, then chooses anothe
 
 - **Read it to me** reads the sentence aloud the same way, slowly, one breath group at a time.
 - **Read it to me** with the wind icon does the same with an audible breath in before each group, for her to copy.
-- **Record myself** asks for the microphone, counts down "3, 2, breathe in", and records while she reads, with a red **Recording** sign on screen. At the end, **Hear myself** plays it back with her voice drawn as a ribbon. Red lines on the ribbon mark each **Highlight next breath** tap, so each stretch between them is one breath group; a dip inside one is a pause where there shouldn't be one. The recording stays on the iPad and is gone when she leaves the sentence. The microphone is only on while recording.
+- **Record myself** asks for the microphone, counts down "3, 2, breathe in", and records while she reads, with a red **Recording** sign on screen. She doesn't tap while recording: when she goes quiet after a part, the next part lights up, and the recording stops after the last one. At the end, **Hear myself** plays it back with her voice drawn as a ribbon. Red lines on the ribbon mark where each part ended, so each stretch between them is one breath group; a dip inside one is a pause where there shouldn't be one. The recording stays on the iPad and is gone when she leaves the sentence. The microphone is only on while recording.
 
 The sentences are in `src/sentences.json`, written with `/` where to breathe, so adding more is a one-line change.
 
