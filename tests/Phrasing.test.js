@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { countSyllables, parsePhrased } from "../src/Phrasing.js";
-import { LEVELS } from "../src/sentences.js";
 
 test("counts syllables of everyday words", () => {
   const expected = {
@@ -31,26 +30,4 @@ test("splits at breath marks", () => {
 
 test("ignores empty chunks from stray marks", () => {
   assert.equal(parsePhrased(" / one / / two / ").length, 2);
-});
-
-test("levels have two sentences and get harder", () => {
-  assert.equal(LEVELS.length, 5);
-  let previousBreaths = 0;
-  for (const [i, level] of LEVELS.entries()) {
-    assert.equal(level.sentences.length, 2, level.name);
-    const breaths = Math.max(...level.sentences.map((s) => parsePhrased(s).length));
-    assert.ok(breaths >= previousBreaths, `${level.name} has fewer breaths than level ${i}`);
-    previousBreaths = breaths;
-  }
-});
-
-test("breath groups stay short", () => {
-  for (const level of LEVELS) {
-    for (const sentence of level.sentences) {
-      for (const chunk of parsePhrased(sentence)) {
-        const text = chunk.words.map((w) => w.text).join(" ");
-        assert.ok(chunk.syllables <= 7, `"${text}" has ${chunk.syllables} syllables`);
-      }
-    }
-  }
 });

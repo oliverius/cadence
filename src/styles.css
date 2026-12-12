@@ -93,11 +93,6 @@ p {
   font-size: clamp(1rem, 1.8vw, 1.3rem);
 }
 
-.sentence-count {
-  color: var(--muted);
-  font-size: 1.2rem;
-  font-weight: 700;
-}
 
 .back-button {
   flex: none;
@@ -337,11 +332,6 @@ p {
   font-weight: 700;
 }
 
-.breath-sound {
-  width: min(820px, 100%);
-  margin: 8px auto 0;
-}
-
 .legend-icon {
   color: var(--breath);
   font-size: 1.6em;
@@ -453,26 +443,35 @@ p {
 .card-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 16px;
   padding: 0 clamp(16px, 3vw, 28px) clamp(16px, 3vw, 28px);
 }
 
-.next-button {
+.card-button {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 76px;
-  margin-left: auto;
-  padding: 0 28px 0 34px;
-  border: 0;
+  padding: 0 30px;
   border-radius: 20px;
-  background: var(--reading);
-  color: white;
   font-size: 1.5rem;
   font-weight: 800;
 }
 
-.next-button svg {
+.card-button.primary {
+  border: 0;
+  background: var(--reading);
+  color: white;
+}
+
+.card-button.secondary {
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: inherit;
+}
+
+.card-button svg {
   width: 30px;
   height: 30px;
   fill: none;
@@ -480,18 +479,6 @@ p {
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.restart-button {
-  min-height: 56px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 1.15rem;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 button:disabled {
@@ -516,6 +503,7 @@ button:disabled {
 }
 
 .rec-sign {
+  margin-right: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -857,9 +845,6 @@ button:disabled {
     height: 30px;
   }
 
-  .sentence-count {
-    font-size: 1rem;
-  }
 
   .menu-card {
     padding: 24px 18px;
@@ -901,10 +886,6 @@ button:disabled {
     font-size: 1.05rem;
   }
 
-  .breath-sound {
-    flex-wrap: wrap;
-  }
-
   .sentence-card {
     border-radius: 20px;
   }
@@ -915,23 +896,29 @@ button:disabled {
   }
 
   .card-actions {
+    flex-wrap: wrap;
     padding: 0 12px 12px;
   }
 
-  .next-button {
+  .card-button {
     min-height: 60px;
-    padding: 0 18px 0 22px;
+    padding: 0 18px;
     border-radius: 16px;
     font-size: 1.2rem;
   }
 
-  .next-button svg {
+  .card-button svg {
     width: 24px;
     height: 24px;
   }
 
-  .restart-button {
-    font-size: 1rem;
+  .sentence-option {
+    padding: 12px 16px;
+    font-size: 1.3rem;
+  }
+
+  .progress-button {
+    margin-bottom: 16px;
   }
 
   .rec-sign {
@@ -997,8 +984,26 @@ button:disabled {
     padding: 0 14px;
   }
 
-  .breath-sound .option-name {
+  /* The two "Read it to me" buttons share a row; Record gets its own. */
+  .bottom-bar .wide-button.listen {
+    flex: 1 1 0;
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 1.05rem;
+    white-space: nowrap;
+  }
+
+  .bottom-bar .wide-button.listen svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .bottom-bar .wide-button.record {
     flex-basis: 100%;
+  }
+
+  .button-breath {
+    font-size: 1.3rem;
   }
 }
 
@@ -1010,6 +1015,132 @@ button:disabled {
   }
 }
 
-#levels {
+#levels,
+#sentences,
+#progress {
   overflow-y: auto;
+}
+
+/* Choose a sentence */
+
+.sentence-list {
+  display: grid;
+  gap: 14px;
+  width: min(900px, 100%);
+  margin: 0 auto;
+}
+
+.sentence-option {
+  padding: 18px 24px;
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  line-height: 1.6;
+  text-align: left;
+}
+
+.option-unit {
+  display: inline-block;
+  margin-right: 0.2em;
+}
+
+.option-unit .breath-icon {
+  color: var(--breath);
+  font-size: 0.75em;
+}
+
+.button-breath {
+  color: var(--breath);
+  font-size: 1.6rem;
+  line-height: 0;
+}
+
+.wide-button.active .button-breath {
+  display: none;
+}
+
+/* Main menu */
+
+.progress-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  margin: 0 auto clamp(20px, 4vh, 32px);
+  padding: 0 28px;
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.progress-button svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* Progress */
+
+.progress-body {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+}
+
+.progress-week {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.progress-heading,
+.progress-empty,
+.progress-status {
+  color: var(--muted);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.progress-status {
+  min-height: 1.5em;
+  text-align: center;
+}
+
+.progress-bars {
+  display: grid;
+  gap: 12px;
+}
+
+.progress-row {
+  display: grid;
+  grid-template-columns: 7em 1fr 3em;
+  align-items: center;
+  gap: 14px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.progress-track {
+  height: 18px;
+  border-radius: 9px;
+  background: var(--soft);
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--reading);
+}
+
+.progress-count {
+  text-align: right;
 }

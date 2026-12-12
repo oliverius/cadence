@@ -1,15 +1,13 @@
 // @ts-check
 
-import { parsePhrased } from "../Phrasing.js";
-import { LEVELS } from "../sentences.js";
 import { TapGuard } from "../TapGuard.js";
 import { Voice } from "../Voice.js";
 import { breathIcon } from "./breathIcon.js";
 import { VoiceRibbon } from "./VoiceRibbon.js";
 
-/** Slow, like an audiobook, with an audible breath in at each breath mark, for her to copy. */
+/** Slow, like an audiobook. */
 const LISTEN_RATE = 0.85;
-/** After each group: short when the breath sound follows, since it fills the gap itself. */
+/** After each group: short when a breath sound follows, since it fills the gap itself. */
 const LISTEN_PAUSE_SECONDS = 0.3;
 const LISTEN_PAUSE_SILENT_SECONDS = 0.7;
 const BREATH_URL = "media/breath-in.wav";
@@ -28,59 +26,73 @@ const COUNTDOWN = [
 /**
  * @typedef {import("../Microphone.js").Microphone} Microphone
  * @typedef {import("../Microphone.js").Recording} Recording
- * @typedef {import("../Settings.js").Settings} Settings
+ * @typedef {import("../Levels.js").Level} Level
+ * @typedef {import("../Levels.js").Sentence} Sentence
+ * @typedef {import("../PracticeLog.js").PracticeLog} PracticeLog
+ * @typedef {import("../PracticeLog.js").Activity} Activity
  */
 
 /**
- * One level's sentences, one breath group at a time. Three ways to use a sentence:
+ * One sentence, one breath group at a time. There is no "next sentence": she practises the one
+ * she chose, as often as she likes, then chooses another. Three ways to use it:
  *
  * - Practice: "Next part" (or a tap on the text) moves to the next group. Nothing moves by itself,
  *   so trying a group again needs no button. No timer: being understood comes from saying each
  *   group slowly and whole, not from speed.
- * - "Read it to me" reads the sentence aloud the same way, group by group, with a recorded breath
- *   in before each (unless turned off in the settings), then hands back to her.
+ * - "Read it to me" reads it aloud group by group; the second button plays a recorded breath in
+ *   before each group, for her to copy. Listening is never logged.
  * - "Record myself": a countdown, then the sentence is recorded while she steps through it, with a
- *   red "Recording" sign on screen. The mic is opened for it and closed after, so it is never on
- *   unseen. At the end she can hear herself, with her voice drawn as a ribbon; the "Next part" taps
- *   mark the breath groups, so the replay highlights each group as it plays.
+ *   red "Recording" sign. The mic is opened for it and closed after, so it is never on unseen. At
+ *   the end she can hear herself, with her voice drawn as a ribbon; the "Next part" taps mark the
+ *   breath groups, so the replay highlights each group as it plays.
+ *
+ * Each practice or recording is logged as an attempt once she has moved past the first group:
+ * completed when she reaches the end, not completed when she stops before it.
  */
 export class ReadingView {
   #root;
   #sentence;
   #message;
   #next;
-  #nextLabel;
   #restart;
+  #another;
   #countdown;
   #recSign;
   #listen;
   #listenLabel;
+  #listenBreath;
+  #listenBreathLabel;
   #record;
   #recordLabel;
   #ribbonBox;
   #ribbon;
   #title;
-  #hint;
-  #count;
-  #onFinish;
+  #back;
   #mic;
-  #settings;
+  #log;
   #tap = new TapGuard();
   #voice = new Voice();
 
-  #level = 0;
-  #sentenceIndex = 0;
+  /** @type {Level | null} */
+  #level = null;
+  /** @type {Sentence | null} */
+  #text = null;
   /** @type {import("../Phrasing.js").Chunk[]} */
   #chunks = [];
   /** Breath group being read; equal to the number of chunks once the sentence is done. */
   #current = 0;
   /** Breath group being read aloud by "Read it to me", or -1. */
   #listening = -1;
+  /** Whether "Read it to me" plays a breath before each group. */
+  #withBreath = false;
   #listenTimer = 0;
   /** One element, so the play inside the "Read it to me" tap lets later plays through (iOS). */
   #breath = new Audio(BREATH_URL);
   /** What follows the breath now playing. */
   #afterBreath = /** @type {(() => void) | null} */ (null);
+
+  /** The attempt in progress, logged when it ends. */
+  #attempt = /** @type {{ activity: Activity, startedAt: Date } | null} */ (null);
 
   /** Counting down before a recording, or opening the mic for it. */
   #counting = false;
@@ -99,72 +111,87 @@ export class ReadingView {
   /** Breath group shown during replay, or -1. */
   #playing = -1;
 
-  /** @param {HTMLElement} root @param {() => void} onFinish @param {Microphone} mic @param {Settings} settings */
-  constructor(root, onFinish, mic, settings) {
+  /** @param {HTMLElement} root @param {Microphone} mic @param {PracticeLog} log */
+  constructor(root, mic, log) {
     this.#root = root;
-    this.#onFinish = onFinish;
     this.#mic = mic;
-    this.#settings = settings;
+    this.#log = log;
     const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (root.querySelector(s));
+    const button = (/** @type {string} */ s) => /** @type {HTMLButtonElement} */ (q(s));
     this.#sentence = q(".sentence");
     this.#message = q(".reading-message");
-    this.#next = /** @type {HTMLButtonElement} */ (q('[data-action="next"]'));
-    this.#nextLabel = q('[data-action="next"] .label');
-    this.#restart = /** @type {HTMLButtonElement} */ (q('[data-action="restart"]'));
+    this.#next = button('[data-action="next"]');
+    this.#restart = button('[data-action="restart"]');
+    this.#another = button('[data-action="another"]');
     this.#countdown = q(".countdown");
     this.#recSign = q(".rec-sign");
-    this.#listen = /** @type {HTMLButtonElement} */ (q('[data-action="listen"]'));
+    this.#listen = button('[data-action="listen"]');
     this.#listenLabel = q('[data-action="listen"] .label');
-    this.#record = /** @type {HTMLButtonElement} */ (q('[data-action="record"]'));
+    this.#listenBreath = button('[data-action="listen-breath"]');
+    this.#listenBreathLabel = q('[data-action="listen-breath"] .label');
+    this.#record = button('[data-action="record"]');
     this.#recordLabel = q('[data-action="record"] .label');
     this.#ribbonBox = q(".ribbon-box");
     this.#ribbon = new VoiceRibbon(/** @type {SVGSVGElement} */ (/** @type {unknown} */ (q(".voice-ribbon"))));
     this.#title = q(".level-title");
-    this.#hint = q(".level-hint");
-    this.#count = q(".sentence-count");
+    this.#back = q(".back-button");
+    q(".button-breath").append(breathIcon());
 
     this.#sentence.addEventListener("click", () => this.#tap.allow() && this.#advance());
     this.#next.addEventListener("click", () => this.#tap.allow() && this.#advance());
-    this.#restart.addEventListener("click", () => this.#tap.allow() && this.#show(this.#sentenceIndex));
-    this.#listen.addEventListener("click", () => this.#tap.allow() && this.#onListen());
+    this.#restart.addEventListener("click", () => this.#tap.allow() && this.#restartSentence());
+    this.#listen.addEventListener("click", () => this.#tap.allow() && this.#onListen(false));
+    this.#listenBreath.addEventListener("click", () => this.#tap.allow() && this.#onListen(true));
     this.#record.addEventListener("click", () => this.#tap.allow() && this.#onRecord());
-    this.#listen.hidden = !this.#voice.available;
     this.#record.hidden = !("getUserMedia" in (navigator.mediaDevices ?? {}) && "MediaRecorder" in globalThis);
     this.#breath.preload = "auto";
     this.#breath.addEventListener("ended", () => this.#breathDone());
     addEventListener("resize", () => this.#fit());
   }
 
-  /** @param {number} level 0-based */
-  start(level) {
+  /** @param {Level} level @param {Sentence} sentence @param {string} backTarget where Back and "Choose another" go */
+  start(level, sentence, backTarget) {
     this.#level = level;
-    const { name, hint } = LEVELS[level];
-    this.#title.textContent = `Level ${level + 1}: ${name}`;
-    this.#hint.textContent = hint;
-    this.#show(0);
+    this.#text = sentence;
+    this.#title.textContent = `${level.breaths} breaths`;
+    this.#back.dataset.go = backTarget;
+    this.#another.dataset.go = backTarget;
+    this.#chunks = sentence.chunks;
+    this.#build();
+    this.#restartSentence();
   }
 
   get element() {
     return this.#root;
   }
 
-  /** Stops anything that makes or records sound, and closes the mic. */
+  /** Stops anything that makes or records sound, closes the mic, and ends the attempt. */
   stop() {
     this.#stopListening();
     this.#stopPlaying();
     this.#endRecording();
+    this.#endAttempt(false);
   }
 
   get #done() {
     return this.#current >= this.#chunks.length;
   }
 
-  #onListen() {
+  #restartSentence() {
+    this.stop();
+    this.#current = 0;
+    this.#recording = null;
+    this.#startAttempt("practice");
+    this.#render(false);
+  }
+
+  /** @param {boolean} withBreath */
+  #onListen(withBreath) {
     if (this.#counting || this.#mic.recording) return;
     if (this.#playing >= 0) this.#stopPlaying();
     else if (this.#listening >= 0) this.#stopListening();
     else if (this.#done && this.#recording) this.#startPlaying();
-    else this.#startListening();
+    else this.#startListening(withBreath);
   }
 
   #advance() {
@@ -175,42 +202,53 @@ export class ReadingView {
       this.#stopListening();
     } else if (!this.#done) {
       this.#current++;
-      if (this.#mic.recording) {
-        if (this.#done) this.#finishRecording();
-        else this.#ticks.push(this.#mic.recordingSeconds);
+      if (this.#done) {
+        this.#endAttempt(true);
+        if (this.#mic.recording) this.#finishRecording();
+      } else if (this.#mic.recording) {
+        this.#ticks.push(this.#mic.recordingSeconds);
       }
       this.#render(true);
-    } else if (this.#sentenceIndex + 1 < LEVELS[this.#level].sentences.length) {
-      this.#show(this.#sentenceIndex + 1);
-    } else {
-      this.#onFinish();
     }
   }
 
-  /** @param {number} index */
-  #show(index) {
-    this.stop();
-    const sentences = LEVELS[this.#level].sentences;
-    this.#sentenceIndex = index;
-    this.#chunks = parsePhrased(sentences[index]);
-    this.#current = 0;
-    this.#recording = null;
-    this.#count.textContent = `${index + 1} of ${sentences.length}`;
-    this.#build();
-    this.#render(false);
+  // Attempts
+
+  /** @param {Activity} activity */
+  #startAttempt(activity) {
+    this.#attempt = { activity, startedAt: new Date() };
+  }
+
+  /** Logs the attempt in progress, if she got past the first group. @param {boolean} completed */
+  #endAttempt(completed) {
+    const attempt = this.#attempt;
+    this.#attempt = null;
+    if (!attempt || !this.#level || !this.#text || (!completed && this.#current === 0)) return;
+    this.#log.add({
+      time: attempt.startedAt.toISOString(),
+      breaths: this.#level.breaths,
+      sentence: this.#text.id,
+      text: this.#text.plain,
+      activity: attempt.activity,
+      completed,
+      seconds: (Date.now() - attempt.startedAt.getTime()) / 1000,
+    });
   }
 
   // Recording
 
   #onRecord() {
     if (this.#counting || this.#mic.recording) {
+      this.#endAttempt(false);
       this.#endRecording();
       this.#current = 0;
+      this.#startAttempt("practice");
       this.#render(false);
       return;
     }
     this.#stopListening();
     this.#stopPlaying();
+    this.#endAttempt(false);
     const take = ++this.#take;
     this.#recording = null;
     this.#ticks = [];
@@ -226,6 +264,7 @@ export class ReadingView {
         return;
       }
       this.#counting = false;
+      this.#startAttempt("practice");
       this.#render(false);
       this.#message.textContent = "The microphone isn't available, so nothing can be recorded.";
     });
@@ -243,10 +282,12 @@ export class ReadingView {
     this.#counting = false;
     if (!this.#mic.startRecording()) {
       this.#endRecording();
+      this.#startAttempt("practice");
       this.#render(false);
       this.#message.textContent = "This browser can't record, sorry.";
       return;
     }
+    this.#startAttempt("record");
     this.#render(true);
   }
 
@@ -316,10 +357,12 @@ export class ReadingView {
 
   // "Read it to me"
 
-  /** Reads from the start, one breath group per utterance; the first is spoken inside the tap (iOS). */
-  #startListening() {
+  /** Reads from the start, one breath group per utterance. @param {boolean} withBreath */
+  #startListening(withBreath) {
+    this.#endAttempt(false);
     this.#current = 0;
-    this.#voice.unlock(); // the first group is spoken after the breath, outside this tap
+    this.#withBreath = withBreath;
+    this.#voice.unlock(); // with a breath first, the first group is spoken outside this tap (iOS)
     this.#speakGroup(0);
   }
 
@@ -330,6 +373,7 @@ export class ReadingView {
     this.#afterBreath = null;
     this.#breath.pause();
     this.#voice.cancel();
+    this.#startAttempt("practice");
     this.#render(false);
   }
 
@@ -337,6 +381,7 @@ export class ReadingView {
   #speakGroup(i) {
     if (i >= this.#chunks.length) {
       this.#listening = -1;
+      this.#startAttempt("practice");
       this.#render(false);
       this.#message.textContent = "Your turn. Breathe in, then read the blue part aloud: slowly, in one go.";
       return;
@@ -344,7 +389,7 @@ export class ReadingView {
     this.#listening = i;
     this.#render(i > 0);
     const chunk = this.#chunks[i];
-    const breath = this.#settings.get("breath") === 1;
+    const breath = this.#withBreath;
     const pause = breath ? LISTEN_PAUSE_SECONDS : LISTEN_PAUSE_SILENT_SECONDS;
     const next = () => {
       clearTimeout(this.#listenTimer);
@@ -436,7 +481,6 @@ export class ReadingView {
     const playing = this.#playing >= 0;
     const counting = this.#counting;
     const recordingNow = this.#mic.recording;
-    const busy = listening || playing || counting || recordingNow;
     const highlighted = listening ? this.#listening : playing ? this.#playing : this.#current;
     const done = !listening && !playing && this.#done;
     for (const el of this.#sentence.querySelectorAll(".chunk, .breath-mark")) {
@@ -457,19 +501,27 @@ export class ReadingView {
     this.#countdown.hidden = !counting;
     this.#recSign.hidden = !recordingNow;
 
-    this.#listen.disabled = counting || recordingNow;
-    this.#listen.classList.toggle("active", listening || playing);
+    const voice = this.#voice.available;
+    const listeningPlain = listening && !this.#withBreath;
+    const listeningBreath = listening && this.#withBreath;
+    this.#listen.hidden = !voice && !replay;
+    this.#listen.disabled = counting || recordingNow || listeningBreath;
+    this.#listen.classList.toggle("active", listeningPlain || playing);
     this.#listen.classList.toggle("replay", replay);
-    this.#listenLabel.textContent = listening || playing ? "Stop" : replay ? "Hear myself" : "Read it to me";
+    this.#listenLabel.textContent = listeningPlain || playing ? "Stop" : replay ? "Hear myself" : "Read it to me";
+    this.#listenBreath.hidden = !voice || replay;
+    this.#listenBreath.disabled = counting || recordingNow || listeningPlain;
+    this.#listenBreath.classList.toggle("active", listeningBreath);
+    this.#listenBreathLabel.textContent = listeningBreath ? "Stop" : "Read it to me";
 
     this.#record.disabled = listening || playing;
     this.#record.classList.toggle("active", counting || recordingNow);
     this.#recordLabel.textContent = counting || recordingNow ? "Stop" : this.#recording ? "Record again" : "Record myself";
 
-    const lastSentence = this.#sentenceIndex + 1 >= LEVELS[this.#level].sentences.length;
+    this.#next.hidden = done;
     this.#next.disabled = counting;
-    this.#nextLabel.textContent = done ? (lastSentence ? "Finish" : "Next sentence") : "Next part";
-    this.#restart.hidden = busy || (this.#current === 0 && this.#recording === null);
+    this.#restart.hidden = !done;
+    this.#another.hidden = !done;
 
     if (counting) {
       this.#message.textContent = "Get ready to read.";

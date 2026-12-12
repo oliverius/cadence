@@ -6,25 +6,25 @@ Cadence is a browser-based practice tool for my daughter, who has cerebral palsy
 
 Running out of air mid-sentence means speaking below the lungs' resting volume, where the muscles have to squeeze actively instead of letting the chest's elastic recoil do the work. Done for a whole oral exam, that is exhausting. Breathing at planned places, where a pause sounds natural, keeps speech in the easy range.
 
-It is made for an iPad, with big buttons and touch, and an adult sitting alongside to listen. Nothing listens to the microphone.
+It is made for an iPad, with big buttons and touch, and an adult sitting alongside to listen. Everything stays on the device.
 
 ## Read
 
-Reading needs a helper: the app doesn't listen, a person does.
+Reading needs a helper: the app doesn't judge the reading, a person does.
 
-Five levels of two sentences each. Each sentence is divided into short breath groups of about 4 to 7 syllables, with a small wind icon in front of each one: one icon, one breath. The pauses are small, like someone reading an audiobook. She reads the blue group aloud in one go; the helper listens and taps **Next** (or the sentence) to move on, or **Again** to try that group once more. There is no timer: the goal is to say each group slowly and whole, without breaking words.
+Choose a level by the number of breaths in a sentence, from 2 to 6, then choose a sentence. Each sentence is divided into short breath groups of about 4 to 7 syllables, with a small wind icon in front of each one: take a breath only at each icon. The pauses are small, like someone reading an audiobook. She reads the blue group aloud in one go, then taps **Next part**. There is no timer, and nothing moves on by itself: to try a group again, she just reads it again. The goal is to say each group slowly and whole, without breaking words.
 
-**Read it to me** reads the sentence aloud the same way, slowly, one breath group at a time with a pause at each icon, then hands back to her.
+She practises one sentence at a time, as often as she likes, then chooses another. There is no "next sentence": it isn't a race through the list.
 
-When she taps **Read**, the iPad asks to use the microphone. Each sentence is then recorded while she reads it, and at the end **Hear myself** plays it back with her voice drawn as a ribbon. Red lines on the ribbon mark where the helper tapped Next, so each stretch between them is one breath group; a dip inside one is a pause where there shouldn't be one. The recording stays on the iPad and is gone when she leaves the screen.
+- **Read it to me** reads the sentence aloud the same way, slowly, one breath group at a time.
+- **Read it to me** with the wind icon does the same with an audible breath in before each group, for her to copy.
+- **Record myself** asks for the microphone, counts down "3, 2, breathe in", and records while she reads, with a red **Recording** sign on screen. At the end, **Hear myself** plays it back with her voice drawn as a ribbon. Red lines on the ribbon mark each **Next part** tap, so each stretch between them is one breath group; a dip inside one is a pause where there shouldn't be one. The recording stays on the iPad and is gone when she leaves the sentence. The microphone is only on while recording.
 
-1. **Short sentences**: two short breaths.
-2. **Commas**: breathe at the comma, and before "to" and "in".
-3. **In the middle**: a clause inside the sentence.
-4. **Lists and long words**: several commas, longer words.
-5. **Exam**: long sentences, with some breaths where there is no comma.
+The sentences are in `src/sentences.json`, written with `/` where to breathe, so adding more is a one-line change.
 
-The sentences are in `src/sentences.js`, written with `/` where to breathe, so adding more is a one-line change.
+## Progress
+
+Each sentence she reads (or records) is noted on the iPad: when, which sentence, whether she reached the end, and how long it took. Listening to **Read it to me** isn't counted. **Progress** on the main menu shows this week's total and the totals per level, and **Export CSV** sends the full list to a spreadsheet through the share sheet.
 
 ## Breathing
 
@@ -54,4 +54,4 @@ Open <http://localhost:8000>.
 node --test "tests/*.test.js"
 ```
 
-The tests cover the breath-group parsing and syllable counting, the breathing timings, the hiss detector, the voice ribbon's loudness levels and the saved settings. They need Node but nothing else, and the deploy to GitHub Pages runs them first.
+The tests cover the breath-group parsing and syllable counting, the sentence levels, the practice log and its CSV, the breathing timings, the hiss detector, the voice ribbon's loudness levels and the saved settings. They need Node but nothing else, and the deploy to GitHub Pages runs them first.

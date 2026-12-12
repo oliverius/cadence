@@ -12,7 +12,6 @@ test("defaults without storage", () => {
   assert.equal(settings.get("level"), 1);
   assert.equal(settings.get("boxSeconds"), 4);
   assert.equal(settings.get("voice"), 1);
-  assert.equal(settings.get("breath"), 1);
   settings.set("level", 3);
 });
 
@@ -20,10 +19,8 @@ test("remembers valid values", () => {
   const storage = memoryStorage();
   new Settings("k", storage).set("level", 4);
   new Settings("k", storage).set("voice", 0);
-  new Settings("k", storage).set("breath", 0);
   assert.equal(new Settings("k", storage).get("level"), 4);
   assert.equal(new Settings("k", storage).get("voice"), 0);
-  assert.equal(new Settings("k", storage).get("breath"), 0);
 });
 
 test("rejects invalid values and bad data", () => {

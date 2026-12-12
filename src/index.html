@@ -55,6 +55,10 @@
             Long breath out
           </button>
         </nav>
+        <button class="progress-button" data-go="progress">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16 M7 16v-5 M12 16V7 M17 16v-8" /></svg>
+          Progress
+        </button>
         <p class="disclaimer">
           This is not a medical device. Always use with an adult close by.<br />
           Use safely and at your own risk.
@@ -67,30 +71,38 @@
         <button class="back-button" data-go="menu" aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
         <h2>Choose a level</h2>
       </header>
-      <p class="level-legend">Each <span class="legend-icon"></span> is one breath: breathe in there.</p>
+      <p class="level-legend">Take a breath only at each <span class="legend-icon"></span>.</p>
       <div class="level-list"></div>
-      <div class="option-row breath-sound" role="radiogroup" aria-label="Breath sound in Read it to me">
-        <span class="option-name">Breath sound in “Read it to me”</span>
-        <button class="chip" role="radio" data-breath="1">On</button>
-        <button class="chip" role="radio" data-breath="0">Off</button>
-      </div>
+    </main>
+
+    <main id="sentences" class="screen" hidden>
+      <header class="top-bar">
+        <button class="back-button" data-go="levels" aria-label="Back to the levels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
+        <div class="titles">
+          <h2 class="picker-title"></h2>
+          <p class="level-hint">Choose a sentence.</p>
+        </div>
+      </header>
+      <div class="sentence-list"></div>
     </main>
 
     <main id="reading" class="screen" hidden>
       <header class="top-bar">
-        <button class="back-button" data-go="levels" aria-label="Back to the levels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
+        <button class="back-button" data-go="levels" aria-label="Back to the sentences"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
         <div class="titles">
           <h2 class="level-title"></h2>
-          <p class="level-hint"></p>
         </div>
-        <p class="sentence-count"></p>
       </header>
       <div class="sentence-card">
         <div class="sentence" aria-live="polite"></div>
         <div class="card-actions">
           <p class="rec-sign" hidden><span class="rec-dot"></span>Recording</p>
-          <button class="restart-button" data-action="restart">Start again</button>
-          <button class="next-button" data-action="next">
+          <button class="card-button secondary" data-action="restart">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3 M4.5 4.5v4h4" /></svg>
+            Start again
+          </button>
+          <button class="card-button primary" data-action="another" data-go="levels">Choose another</button>
+          <button class="card-button primary" data-action="next">
             <span class="label">Next part</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13 M12 6l6 6-6 6" /></svg>
           </button>
@@ -111,6 +123,14 @@
           </svg>
           <span class="label">Read it to me</span>
         </button>
+        <button class="wide-button listen" data-action="listen-breath" aria-label="Read it to me, with breaths">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" class="speaker" />
+            <path d="M15.5 9a4 4 0 0 1 0 6 M18 6.5a7.5 7.5 0 0 1 0 11" />
+          </svg>
+          <span class="label">Read it to me</span>
+          <span class="button-breath"></span>
+        </button>
         <button class="wide-button record" data-action="record">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="9" y="3" width="6" height="11" rx="3" class="capsule" />
@@ -119,6 +139,24 @@
           <span class="label">Record myself</span>
         </button>
       </footer>
+    </main>
+
+    <main id="progress" class="screen" hidden>
+      <header class="top-bar">
+        <button class="back-button" data-go="menu" aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
+        <h2>Progress</h2>
+      </header>
+      <div class="progress-body">
+        <p class="progress-week"></p>
+        <p class="progress-heading">Sentences read, by level</p>
+        <div class="progress-bars"></div>
+        <p class="progress-empty" hidden>Nothing yet. Each sentence she reads to the end shows up here.</p>
+      </div>
+      <footer class="bottom-bar">
+        <button class="wide-button primary" data-action="export">Export CSV</button>
+        <button class="wide-button secondary" data-action="clear">Clear…</button>
+      </footer>
+      <p class="progress-status" aria-live="polite"></p>
     </main>
 
     <main id="breathing" class="screen" hidden>

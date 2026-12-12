@@ -1,0 +1,60 @@
+{
+  "about": "Reading sentences by level. Each level has sentences with that many breaths. In \"text\", \"/\" marks a breath: everything between two marks is said on one breath, slowly, without breaking words. Breath groups are at most 7 syllables, usually 4 to 7, and a good place to breathe is before \"to\" and other prepositions. \"id\" never changes once a sentence is in use: the practice log refers to it.",
+  "levels": [
+    {
+      "breaths": 2,
+      "sentences": [
+        { "id": "history", "text": "My favourite subject / is history." },
+        { "id": "museum", "text": "The museum / was interesting." },
+        { "id": "rain", "text": "We walked home / after the rain." },
+        { "id": "tea", "text": "I would like / a cup of tea." },
+        { "id": "best-friend", "text": "My best friend / is very funny." },
+        { "id": "bus", "text": "The bus was late / again this morning." }
+      ]
+    },
+    {
+      "breaths": 3,
+      "sentences": [
+        { "id": "dog", "text": "After school, / I usually / walk the dog." },
+        { "id": "shoes", "text": "On Saturday, / we went shopping / for new shoes." },
+        { "id": "apple-pie", "text": "My grandmother / makes the best / apple pie." },
+        { "id": "snow", "text": "When it snows, / the whole town / goes quiet." },
+        { "id": "homework", "text": "Our teacher / gave us homework / for the weekend." },
+        { "id": "picnic", "text": "If it's sunny, / we can have / a picnic." }
+      ]
+    },
+    {
+      "breaths": 4,
+      "sentences": [
+        { "id": "cinema", "text": "Today, / I am interested / in going / to the cinema." },
+        { "id": "library", "text": "The library, / which opened / last year, / has a lovely garden." },
+        { "id": "doctor", "text": "My sister / wants to be / a doctor / when she grows up." },
+        { "id": "toast", "text": "Every morning, / I have toast / with butter / and a glass of milk." },
+        { "id": "football", "text": "The football match / was cancelled / because the pitch / was flooded." },
+        { "id": "mountains", "text": "Next summer, / we are planning / a holiday / in the mountains." }
+      ]
+    },
+    {
+      "breaths": 5,
+      "sentences": [
+        { "id": "manchester", "text": "My brother, / who lives / in Manchester, / is coming home / tomorrow." },
+        { "id": "photosynthesis", "text": "Photosynthesis / turns sunlight, / water / and carbon dioxide / into energy." },
+        { "id": "castle", "text": "When we visited / the castle, / we learned / how people lived / long ago." },
+        { "id": "spaghetti", "text": "My favourite meal / is spaghetti / with tomato sauce / and a salad / on the side." },
+        { "id": "weekend", "text": "At the weekend, / I like to draw, / listen to music / and play games / with my cousins." },
+        { "id": "planets", "text": "Our teacher said / that the planets / move around the sun / at different speeds / and distances." }
+      ]
+    },
+    {
+      "breaths": 6,
+      "sentences": [
+        { "id": "victorians", "text": "Two hundred years ago, / the Victorians / built railways / across the country, / which changed the way / people travelled." },
+        { "id": "experiment", "text": "Although the experiment / was difficult, / our results showed / that temperature / affects how quickly / a reaction happens." },
+        { "id": "scotland", "text": "In the summer, / we travelled / to Scotland, / climbed a mountain / and celebrated / my birthday." },
+        { "id": "cake", "text": "If you want / to bake a cake, / you need flour, / eggs and sugar, / and a warm oven / for half an hour." },
+        { "id": "concert", "text": "My friend and I / are going / to the concert / on Friday evening, / and her mum / is driving us there." },
+        { "id": "holidays", "text": "During the holidays, / I want to read / more books, / go swimming / with my family / and learn to cook." }
+      ]
+    }
+  ]
+}
