@@ -203,12 +203,6 @@ p {
   letter-spacing: 0.02em;
 }
 
-.tagline {
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 1.3rem;
-}
-
 .github-link {
   position: absolute;
   top: 18px;
@@ -359,7 +353,7 @@ p {
   min-height: 0;
   overflow: hidden;
   padding: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) 8px;
-  font-size: clamp(2rem, 4.2vw, 3.3rem);
+  font-size: 1.5rem; /* as the level buttons */
   line-height: 1.9;
   text-align: left;
 }
@@ -892,7 +886,7 @@ button:disabled {
 
   .sentence {
     padding: 16px 18px 4px;
-    font-size: 2rem;
+    font-size: 1.15rem;
   }
 
   .card-actions {
@@ -982,6 +976,7 @@ button:disabled {
     flex: 1 1 auto;
     justify-content: center;
     padding: 0 14px;
+    font-size: 1.05rem;
   }
 
   /* The two "Read it to me" buttons share a row; Record gets its own. */
@@ -989,7 +984,6 @@ button:disabled {
     flex: 1 1 0;
     gap: 6px;
     padding: 0 8px;
-    font-size: 1.05rem;
     white-space: nowrap;
   }
 

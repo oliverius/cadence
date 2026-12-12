@@ -12,13 +12,13 @@ It is made for an iPad, with big buttons and touch, and an adult sitting alongsi
 
 Reading needs a helper: the app doesn't judge the reading, a person does.
 
-Choose a level by the number of breaths in a sentence, from 2 to 6, then choose a sentence. Each sentence is divided into short breath groups of about 4 to 7 syllables, with a small wind icon in front of each one: take a breath only at each icon. The pauses are small, like someone reading an audiobook. She reads the blue group aloud in one go, then taps **Next part**. There is no timer, and nothing moves on by itself: to try a group again, she just reads it again. The goal is to say each group slowly and whole, without breaking words.
+Choose a level by the number of breaths in a sentence, from 2 to 6, then choose a sentence. Each sentence is divided into short breath groups of about 4 to 7 syllables, with a small wind icon in front of each one: take a breath only at each icon. The pauses are small, like someone reading an audiobook. She reads the blue group aloud in one go, then taps **Highlight next breath**. There is no timer, and nothing moves on by itself: to try a group again, she just reads it again. The goal is to say each group slowly and whole, without breaking words.
 
 She practises one sentence at a time, as often as she likes, then chooses another. There is no "next sentence": it isn't a race through the list.
 
 - **Read it to me** reads the sentence aloud the same way, slowly, one breath group at a time.
 - **Read it to me** with the wind icon does the same with an audible breath in before each group, for her to copy.
-- **Record myself** asks for the microphone, counts down "3, 2, breathe in", and records while she reads, with a red **Recording** sign on screen. At the end, **Hear myself** plays it back with her voice drawn as a ribbon. Red lines on the ribbon mark each **Next part** tap, so each stretch between them is one breath group; a dip inside one is a pause where there shouldn't be one. The recording stays on the iPad and is gone when she leaves the sentence. The microphone is only on while recording.
+- **Record myself** asks for the microphone, counts down "3, 2, breathe in", and records while she reads, with a red **Recording** sign on screen. At the end, **Hear myself** plays it back with her voice drawn as a ribbon. Red lines on the ribbon mark each **Highlight next breath** tap, so each stretch between them is one breath group; a dip inside one is a pause where there shouldn't be one. The recording stays on the iPad and is gone when she leaves the sentence. The microphone is only on while recording.
 
 The sentences are in `src/sentences.json`, written with `/` where to breathe, so adding more is a one-line change.
 

@@ -11,6 +11,8 @@ const LISTEN_RATE = 0.85;
 const LISTEN_PAUSE_SECONDS = 0.3;
 const LISTEN_PAUSE_SILENT_SECONDS = 0.7;
 const BREATH_URL = "media/breath-in.wav";
+/** The same at every group, so the line under the card doesn't flicker as she reads. */
+const READ_HINT = "Breathe in, then read the blue part aloud: slowly, in one go.";
 /**
  * The clip is 0.94 s, but the first play also loads it (iOS ignores preload until a tap), so the
  * fallback for a missing end event allows for that.
@@ -34,16 +36,16 @@ const COUNTDOWN = [
 
 /**
  * One sentence, one breath group at a time. There is no "next sentence": she practises the one
- * she chose, as often as she likes, then chooses another. Three ways to use it:
+ * she chose, as often as she likes, then goes back to choose another. Three ways to use it:
  *
- * - Practice: "Next part" (or a tap on the text) moves to the next group. Nothing moves by itself,
+ * - Practice: "Highlight next breath" (or a tap on the text) moves to the next group. Nothing moves by itself,
  *   so trying a group again needs no button. No timer: being understood comes from saying each
  *   group slowly and whole, not from speed.
  * - "Read it to me" reads it aloud group by group; the second button plays a recorded breath in
  *   before each group, for her to copy. Listening is never logged.
  * - "Record myself": a countdown, then the sentence is recorded while she steps through it, with a
  *   red "Recording" sign. The mic is opened for it and closed after, so it is never on unseen. At
- *   the end she can hear herself, with her voice drawn as a ribbon; the "Next part" taps mark the
+ *   the end she can hear herself, with her voice drawn as a ribbon; the "Highlight next breath" taps mark the
  *   breath groups, so the replay highlights each group as it plays.
  *
  * Each practice or recording is logged as an attempt once she has moved past the first group:
@@ -55,7 +57,6 @@ export class ReadingView {
   #message;
   #next;
   #restart;
-  #another;
   #countdown;
   #recSign;
   #listen;
@@ -99,7 +100,7 @@ export class ReadingView {
   #countTimer = 0;
   /** Bumped whenever a recording starts or is abandoned, so late async results are ignored. */
   #take = 0;
-  /** Seconds into the recording at each "Next part": the ends of the breath groups. */
+  /** Seconds into the recording at each "Highlight next breath": the ends of the breath groups. */
   /** @type {number[]} */
   #ticks = [];
   /** @type {Recording | null} */
@@ -122,7 +123,6 @@ export class ReadingView {
     this.#message = q(".reading-message");
     this.#next = button('[data-action="next"]');
     this.#restart = button('[data-action="restart"]');
-    this.#another = button('[data-action="another"]');
     this.#countdown = q(".countdown");
     this.#recSign = q(".rec-sign");
     this.#listen = button('[data-action="listen"]');
@@ -149,13 +149,12 @@ export class ReadingView {
     addEventListener("resize", () => this.#fit());
   }
 
-  /** @param {Level} level @param {Sentence} sentence @param {string} backTarget where Back and "Choose another" go */
+  /** @param {Level} level @param {Sentence} sentence @param {string} backTarget where Back goes */
   start(level, sentence, backTarget) {
     this.#level = level;
     this.#text = sentence;
     this.#title.textContent = `${level.breaths} breaths`;
     this.#back.dataset.go = backTarget;
-    this.#another.dataset.go = backTarget;
     this.#chunks = sentence.chunks;
     this.#build();
     this.#restartSentence();
@@ -383,7 +382,7 @@ export class ReadingView {
       this.#listening = -1;
       this.#startAttempt("practice");
       this.#render(false);
-      this.#message.textContent = "Your turn. Breathe in, then read the blue part aloud: slowly, in one go.";
+      this.#message.textContent = `Your turn. ${READ_HINT}`;
       return;
     }
     this.#listening = i;
@@ -521,7 +520,6 @@ export class ReadingView {
     this.#next.hidden = done;
     this.#next.disabled = counting;
     this.#restart.hidden = !done;
-    this.#another.hidden = !done;
 
     if (counting) {
       this.#message.textContent = "Get ready to read.";
@@ -531,12 +529,8 @@ export class ReadingView {
       this.#message.textContent = "Listen: did each part go in one breath?";
     } else if (done) {
       this.#message.textContent = replay ? "Well done! Tap “Hear myself” to listen back." : "Well done!";
-    } else if (this.#current === 0) {
-      this.#message.textContent = recordingNow
-        ? "Read the blue part aloud: slowly, in one go."
-        : "Breathe in, then read the blue part aloud: slowly, in one go.";
     } else {
-      this.#message.textContent = "Breathe in, then read the next part in one go.";
+      this.#message.textContent = READ_HINT;
     }
   }
 }
